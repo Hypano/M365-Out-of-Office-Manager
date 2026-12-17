@@ -108,6 +108,21 @@ $zoneTimer.Start()
 Click-Control $ui.Zone
 Check ($ui.Zone.Tag.Id -eq 'UTC') 'Zone picker'
 Set-Zone ([TimeZoneInfo]::Local)
+$beforeDraft=(RangeOf $ui.External).Text
+$existingTimer=[Windows.Threading.DispatcherTimer]::new()
+$existingTimer.Interval=[timespan]::FromMilliseconds(150)
+$existingTimer.Add_Tick({
+    $existingTimer.Stop()
+    $modal=$window.OwnedWindows[0]
+    $controls=$modal.Content.Children
+    $controls[1].SelectedIndex=1
+    $script:storedText=(RangeOf $controls[3]).Text
+    Click-Control $controls[0]
+})
+$existingTimer.Start()
+Click-Control $ui.Existing
+Check ($storedText -match 'Demo' -and (RangeOf $ui.External).Text -eq $beforeDraft) 'View existing without replacing draft'
+Check ((Read-ExistingText '<style>css</style><div>A<br>B</div>') -eq "A`nB") 'Existing HTML'
 $timer=[Windows.Threading.DispatcherTimer]::new()
 $timer.Interval=[timespan]::FromMilliseconds(150)
 $timer.Add_Tick({

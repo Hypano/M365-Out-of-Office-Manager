@@ -20,13 +20,16 @@ function Ensure-Module {
     return $true
 }
 function Exchange($operation,$row){
+    $phase=[hashtable]::Synchronized(@{SigningIn=$false})
+    $previousState=$window.WindowState
+    $minimized=$false
     $script:busy=$true
     $window.IsEnabled=$false
     try{
         $worker.Commands.Clear()
         $worker.Streams.Error.Clear()
         [void]$worker.AddScript({
-            param($root,$operation,$row)
+            param($root,$operation,$row,$phase)
             $ErrorActionPreference='Stop'
             . "$root/Core.ps1"
             . "$root/Exchange.ps1"
@@ -41,19 +44,32 @@ function Exchange($operation,$row){
                         Install-Module -Name ExchangeOnlineManagement -Repository PSGallery -Scope CurrentUser -Force -ErrorAction Stop
                     }
                 }
-                Open {Open-Session}
+                Open {Open-Session $phase}
                 Write {Write-Reply $row}
                 Close {if(Get-Module ExchangeOnlineManagement){Disconnect-ExchangeOnline -Confirm:$false}}
             }
-        }).AddArgument($root).AddArgument($operation).AddArgument($row)
+        }).AddArgument($root).AddArgument($operation).AddArgument($row).AddArgument($phase)
         $job=$worker.BeginInvoke()
         while(!$job.IsCompleted){
+            if($phase.SigningIn -and !$minimized){
+                $ui.Status.Text=L 'Microsoft-Anmeldung …' 'Microsoft sign-in …'
+                $window.WindowState='Minimized'
+                $minimized=$true
+            }elseif(!$phase.SigningIn -and $minimized){
+                $window.WindowState=$previousState
+                $minimized=$false
+                $ui.Status.Text=L 'Postfächer werden geladen …' 'Loading mailboxes …'
+            }
             [Windows.Threading.Dispatcher]::CurrentDispatcher.Invoke([action]{},'Background')
             Start-Sleep -Milliseconds 30
         }
         try{$worker.EndInvoke($job)}catch{throw $_.Exception.GetBaseException().Message}
         if($worker.Streams.Error.Count){throw $worker.Streams.Error[0]}
-    }finally{$script:busy=$false; $window.IsEnabled=$true}
+    }finally{
+        $script:busy=$false
+        $window.IsEnabled=$true
+        if($minimized){$window.WindowState=$previousState}
+    }
 }
 $ui.Connect.Add_Click({Guard {
     $ui.Status.Text=L 'Bitte warten …' 'Please wait …'
@@ -141,9 +157,21 @@ function Update-ReplyPreview($selector){
         $box=$selector.Tag
         $c=$selector.SelectedItem.Next
         $box.Document.Blocks.Clear()
+        $existing=$selector.SelectedItem.Existing
+        if($existing){
+            $status=switch($c.AutoReplyState){
+                Disabled {L 'Deaktiviert' 'Disabled'}
+                Enabled {L 'Dauerhaft aktiv' 'Always on'}
+                Scheduled {"{0:g} – {1:g}" -f $c.StartTime,$c.EndTime}
+                default {L 'Einstellungen nicht verfügbar' 'Settings unavailable'}
+            }
+            if($c){$status+="  ·  $($ui.ExternalTab.Header): $($c.ExternalAudience)"}
+            $box.Document.Blocks.Add([Windows.Documents.Paragraph]::new([Windows.Documents.Run]::new($status)))
+            if(!$c){return}
+        }
         foreach($n in 'External','Internal'){
             $html=$c[$n+'Message']
-            if(!$html){continue}
+            if(!$html -and !$existing){continue}
             $heading=[Windows.Documents.Paragraph]::new([Windows.Documents.Run]::new($ui[$n+'Tab'].Header))
             $heading.FontWeight='Bold'
             $heading.Foreground='SteelBlue'
@@ -153,6 +181,11 @@ function Update-ReplyPreview($selector){
                 $code.FontFamily='Consolas'
                 $code.FontSize=13
                 $box.Document.Blocks.Add($code)
+                continue
+            }
+            if($existing){
+                $text=Read-ExistingText $html
+                $box.Document.Blocks.Add([Windows.Documents.Paragraph]::new([Windows.Documents.Run]::new($text)))
                 continue
             }
             $doc=[Xml.XmlDocument]::new()
@@ -165,11 +198,26 @@ function Update-ReplyPreview($selector){
         }
         $box.ScrollToHome()
 }
+function Read-ExistingText($html){
+    if(!$html){return (L 'Kein Text gespeichert' 'No saved text')}
+    $text=$html -replace '(?is)<(style|script|head)\b[^>]*>.*?</\1>',''
+    $text=$text -replace '[\r\n]+',' ' -replace '(?i)</(div|li|tr)>','<br>'
+    ((Plain $text) -replace '(\r?\n[ \t\u00a0]*){3,}',"`n`n").Trim()
+}
+$ui.Existing.Add_Click({Guard {
+    $items=if($selected.Count){$selected.Values}else{Visible-Boxes}
+    $rows=@(foreach($item in $items | Sort-Object Email){
+        [pscustomobject]@{Email=$item.Email; Next=$item.Config; Existing=$true}
+    })
+    if(!$rows.Count){throw (L 'Keine Treffer' 'No matches')}
+    Review $rows $true $false
+}})
 function Review($plan,$preview,$restore){
     $dialog=[Windows.Window]::new()
     $dialog.Owner=$window
     $dialog.WindowStartupLocation='CenterOwner'
     $dialog.Title=$ui.Account.Text+' · '+$(if($restore){$ui.Restore.Content}else{$ui.Preview.Content})
+    if($plan[0].Existing){$dialog.Title=$ui.Account.Text+' · '+$ui.Existing.Content}
     $dialog.Width=680
     $dialog.Height=510
     $panel=[Windows.Controls.DockPanel]::new()
@@ -181,7 +229,7 @@ function Review($plan,$preview,$restore){
     $ok.Add_Click({$dialog.DialogResult=$true})
     [Windows.Controls.DockPanel]::SetDock($ok,'Bottom')
     [void]$panel.Children.Add($ok)
-    if($preview -and $plan[0].Next.AutoReplyState -ne 'Disabled'){
+    if($preview -and ($plan[0].Existing -or $plan[0].Next.AutoReplyState -ne 'Disabled')){
         Show-ReplyPreview $panel $plan
         [void]$dialog.ShowDialog()
         return

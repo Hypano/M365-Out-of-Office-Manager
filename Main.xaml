@@ -18,7 +18,7 @@
 <TextBlock Name="Boxes" Style="{StaticResource Heading}"/>
 <TextBlock Name="FindLabel" Margin="2,0,2,4"/><TextBox Name="Search" Padding="8" Margin="2" ToolTip="Search"/>
 <ComboBox Name="Filter" SelectedIndex="0"><ComboBoxItem Content="All"/><ComboBoxItem Content="User"/><ComboBoxItem Content="Shared"/></ComboBox>
-<WrapPanel><Button Name="All" Content="All"/><Button Name="None" Content="None"/></WrapPanel></StackPanel>
+<WrapPanel><Button Name="All" Content="All"/><Button Name="None" Content="None"/></WrapPanel><Button Name="Existing"/></StackPanel>
 <TextBlock DockPanel.Dock="Bottom" Name="Count" FontWeight="SemiBold" Margin="4,10"/>
 <ScrollViewer VerticalScrollBarVisibility="Auto"><StackPanel Name="Rows"/></ScrollViewer></DockPanel></Border>
 <Border Background="White" CornerRadius="10" Margin="0,16,16,16" Padding="18">

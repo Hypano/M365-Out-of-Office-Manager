@@ -7,10 +7,13 @@
     }
     $result
 }
-function Open-Session {
+function Open-Session($phase){
     if(!(Get-Module -ListAvailable ExchangeOnlineManagement)){throw 'Install-Module ExchangeOnlineManagement -Scope CurrentUser'}
     Import-Module ExchangeOnlineManagement -Global
-    Connect-ExchangeOnline -ShowBanner:$false -ErrorAction Stop | Out-Null
+    $phase.SigningIn=$true
+    try{
+        Connect-ExchangeOnline -ShowBanner:$false -ErrorAction Stop | Out-Null
+    }finally{$phase.SigningIn=$false}
     $info=@(Get-ConnectionInformation | Where-Object State -eq Connected)
     if($info.Count -ne 1){throw 'Expected one active Exchange session'}
     $boxes=foreach($m in Get-EXOMailbox -ResultSize Unlimited -RecipientTypeDetails UserMailbox,SharedMailbox -ErrorAction Stop){

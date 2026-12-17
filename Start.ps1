@@ -96,6 +96,7 @@ function Refresh-List {
 }
 function Plain($html){[Net.WebUtility]::HtmlDecode(($html -replace '(?i)<br[^>]*>|</p>',"`n" -replace '<[^>]*>',''))}
 function Translate {
+    $ui.Existing.Content=L 'Bestehende Antworten' 'Existing replies'
     $ui.Zone.ToolTip=L 'Zeitzone wählen' 'Choose time zone'
     $ui.Grip.ToolTip=L 'Ziehen, um die Texthöhe zu ändern' 'Drag to resize editor'
     $ui.Palette.Content=L 'Farbe …' 'Color …'
