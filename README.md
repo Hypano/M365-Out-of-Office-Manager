@@ -41,11 +41,11 @@ The app checks each mailbox again before writing. If a configuration changed or 
 
 ## Templates and backups
 
-Choose a starred starter template or a personal template and click **Load template**. English and German examples cover absence, vacation and office closures. The signature uses `{DisplayName}` followed by `{Domain}`. For `alex@team.example.com`, `{Domain}` returns `team.example` (only the final suffix is removed) and `{FullDomain}` returns `team.example.com`.
+Selecting a template loads both replies immediately. **New template** opens two blank drafts. If you have unsaved edits, cancel the confirmation to keep both drafts and your selection. English and German examples cover absence, vacation and office closures. The signature uses `{DisplayName}` followed by `{Domain}`. For `alex@team.example.com`, `{Domain}` returns `team.example` (only the final suffix is removed) and `{FullDomain}` returns `team.example.com`.
 
 **Save template** creates a folder inside `Templates_own` next to Start.cmd. Click the folder icon to open it. Copy this directory when updating. Each template contains UTF-8 files named `external.html` and `internal.html`.
 
-Open **…** beside the template list to duplicate a template, choose or reset a startup template for the current language, rename a personal template or move it to `Templates_own/.trash`. Restore a deleted template by moving its folder back and restarting. Built-in templates can be duplicated but cannot be renamed or removed in the app.
+Open **…** beside the template list to duplicate and open a saved template, choose or reset a startup template for the current language, rename a personal template or move it to `Templates_own/.trash`. Restore a deleted template by moving its folder back and restarting. Built-in templates can be duplicated but cannot be renamed or removed in the app.
 
 ### HTML mode
 

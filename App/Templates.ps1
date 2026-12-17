@@ -3,6 +3,16 @@ $templateRoot=Join-Path $baseDir 'Templates_own'
 if($Test){
     $templateRoot=Join-Path $env:TEMP ('OOF-'+[guid]::NewGuid())
 }
+$syncTemplates=$false
+function Set-TemplateSelection($item){
+    $script:syncTemplates=$true
+    try{$ui.Templates.SelectedItem=$item}
+    finally{$script:syncTemplates=$false}
+}
+function Confirm-ReplaceDrafts {
+    if($ui.External.Tag -ne 'edited' -and $ui.Internal.Tag -ne 'edited'){return $true}
+    [Windows.MessageBox]::Show($window,(L 'Replace both drafts?'),$ui.NewTemplate.Content,'YesNo','Question','No') -eq 'Yes'
+}
 function Update-Templates {
     $old=$ui.Templates.SelectedItem.Tag
     $ui.Templates.Items.Clear()
@@ -17,10 +27,10 @@ function Update-Templates {
             $entry.Content=if($base -eq $defaults){"★ $($folder.Name)"}else{$folder.Name}
             $entry.ToolTip=$folder.FullName
             [void]$ui.Templates.Items.Add($entry)
-            if($entry.Tag -eq $old){$ui.Templates.SelectedItem=$entry}
+            if($entry.Tag -eq $old){Set-TemplateSelection $entry}
         }
     }
-    if($ui.Templates.SelectedIndex -lt 0){$ui.Templates.SelectedIndex=0}
+    $ui.Manage.IsEnabled=$null -ne $ui.Templates.SelectedItem
 }
 function Read-Template($path){
     $file=Get-Item -LiteralPath $path
@@ -104,6 +114,7 @@ function Import-Template($dir){
     $internal=Read-Template (Join-Path $dir 'internal.html')
     Set-Draft $ui.External $external
     Set-Draft $ui.Internal $internal
+    $ui.External.Tag=$ui.Internal.Tag='saved'
 }
 function New-TemplatePath($name){
     if(!$name -or $name.StartsWith('.') -or $name.Length -gt 80 -or $name -match '[. ]$|^(con|prn|aux|nul|com\d|lpt\d)(\.|$)' -or $name.IndexOfAny([IO.Path]::GetInvalidFileNameChars()) -ge 0){throw (L 'Invalid template name')}
@@ -131,7 +142,8 @@ function Save-Template($name,$external,$internal){
         }
     }
     Update-Templates
-    $ui.Templates.SelectedItem=$ui.Templates.Items | Where-Object Tag -eq $dir
+    Set-TemplateSelection ($ui.Templates.Items | Where-Object Tag -eq $dir)
+    $ui.External.Tag=$ui.Internal.Tag='saved'
 }
 $ui.Folder.Add_Click({Guard {
     $null=[IO.Directory]::CreateDirectory($templateRoot)
@@ -141,12 +153,33 @@ $ui.Save.Add_Click({Guard {
     $name=[Microsoft.VisualBasic.Interaction]::InputBox((L 'Template name'),$ui.Save.Content).Trim()
     if($name){Save-Template $name}
 }})
-$ui.Load.Add_Click({Guard {
-    if(!$ui.Templates.SelectedItem){return}
-    if($ui.External.Tag -eq 'edited' -or $ui.Internal.Tag -eq 'edited'){
-        if([Windows.MessageBox]::Show($window,(L 'Replace both drafts?'),$ui.Load.Content,'YesNo','Question','No') -ne 'Yes'){return}
+$ui.Templates.Add_SelectionChanged({
+    $ui.Manage.IsEnabled=$null -ne $ui.Templates.SelectedItem
+    if($script:syncTemplates -or !$_.AddedItems.Count){return}
+    $previous=$_.RemovedItems[0]
+    Guard {
+        $loaded=$false
+        try{
+            if(!(Confirm-ReplaceDrafts)){return}
+            Import-Template $ui.Templates.SelectedItem.Tag
+            $loaded=$true
+        }finally{
+            if(!$loaded){Set-TemplateSelection $previous}
+        }
     }
-    Import-Template $ui.Templates.SelectedItem.Tag
+})
+$ui.NewTemplate.Add_Click({Guard {
+    if(!(Confirm-ReplaceDrafts)){return}
+    Set-TemplateSelection $null
+    foreach($editor in $ui.External,$ui.Internal){
+        $editor.IsReadOnly=$false
+        $editor.ToolTip=$null
+        $editor.Document=[Windows.Documents.FlowDocument]::new()
+        $editor.Tag='blank'
+    }
+    $ui.Tabs.SelectedIndex=0
+    Update-Toolbar
+    [void]$ui.External.Focus()
 }})
 
 function Edit-Source {
@@ -223,8 +256,8 @@ function Select-Default {
     $name=[IO.File]::ReadAllText($file)
     foreach($option in $ui.Templates.Items){
         if((Default-Key $option.Tag) -eq $name){
-            $ui.Templates.SelectedItem=$option
-            if($ui.External.Tag -ne 'edited' -and $ui.Internal.Tag -ne 'edited'){
+            if($ui.External.Tag -eq 'default' -and $ui.Internal.Tag -eq 'default'){
+                Set-TemplateSelection $option
                 Import-Template $option.Tag
                 $ui.External.Tag=$ui.Internal.Tag='default'
             }
@@ -247,6 +280,7 @@ function Manage-Template($action,$dir,$name){
             $a=Read-Template (Join-Path $dir 'external.html')
             $b=Read-Template (Join-Path $dir 'internal.html')
             Save-Template $name $a.Html $b.Html
+            Import-Template $ui.Templates.SelectedItem.Tag
             return
         }
         'Rename' {
@@ -263,7 +297,7 @@ function Manage-Template($action,$dir,$name){
         }
     }
     Update-Templates
-    if($destination){$ui.Templates.SelectedItem=$ui.Templates.Items | Where-Object Tag -eq $destination}
+    if($destination){Set-TemplateSelection ($ui.Templates.Items | Where-Object Tag -eq $destination)}
     $ui.Status.Text=(L $action)+' · '+(Split-Path $dir -Leaf)
 }
 function Request-TemplateName($operation){
@@ -282,6 +316,7 @@ $ui.Manage.Add_Click({
             $action=$this.Tag
             $path=$ui.Templates.SelectedItem.Tag
             Guard {
+                if($action -eq 'Duplicate' -and !(Confirm-ReplaceDrafts)){return}
                 $name=$null
                 if($action -in 'Rename','Duplicate'){
                     $name=Request-TemplateName $action

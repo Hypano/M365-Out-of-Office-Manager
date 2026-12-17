@@ -127,6 +127,7 @@ function Refresh-List {
 }
 function Plain($html){[Net.WebUtility]::HtmlDecode(($html -replace '(?i)<br[^>]*>|</p>',"`n" -replace '<[^>]*>',''))}
 function Translate {
+    $ui.TemplateHint.Text=L 'Choose template'
     $ui.Manage.ToolTip=L 'Manage templates'
     $ui.Source.ToolTip=L 'Edit HTML'
     $idx=[Math]::Max(0,$ui.StateFilter.SelectedIndex)
@@ -143,7 +144,7 @@ function Translate {
     $ui.FindLabel.Text=$ui.Search.ToolTip=L 'Find name or email'
     $ui.Backup.ToolTip=L 'Unencrypted .oof file for later restore'
     $ui.Connect.Content=if($live){L 'Disconnect'}else{L 'Connect'}
-    foreach($pair in @('Boxes|Mailboxes','Period|Schedule','StartLabel|Start','EndLabel|End','Responses|Automatic reply','All|All visible','None|Clear all','Preview|Preview','Apply|Review and apply','Save|Save template','Load|Load template','Backup|Back up previous replies and schedules','Restore|Restore','Clear|Clear style','Link|Link','InternalTab|Internal','ExternalTab|External')){
+    foreach($pair in @('Boxes|Mailboxes','Period|Schedule','StartLabel|Start','EndLabel|End','Responses|Automatic reply','All|All visible','None|Clear all','Preview|Preview','Apply|Review and apply','Save|Save template','NewTemplate|New template','Backup|Back up previous replies and schedules','Restore|Restore','Clear|Clear style','Link|Link','InternalTab|Internal','ExternalTab|External')){
         $n,$e=$pair.Split('|')
         $c=$ui[$n]
         $prop=if($c -is [Windows.Controls.TextBlock]){'Text'}elseif($n.EndsWith('Tab')){'Header'}else{'Content'}

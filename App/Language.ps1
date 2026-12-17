@@ -7,7 +7,7 @@
 function Set-DraftLanguage {
     foreach($name in 'Internal','External'){
         $editor=$ui[$name]
-        if($editor.Tag -eq 'edited'){continue}
+        if($editor.Tag -in 'edited','saved','blank'){continue}
         $editor.Tag='loading'
         try{
             $editor.IsReadOnly=$false

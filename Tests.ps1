@@ -84,7 +84,8 @@ Manage-Template 'Set default' $clone
 Manage-Template 'Rename' $clone 'Renamed'
 $renamed=$ui.Templates.SelectedItem.Tag
 Check ((Split-Path $renamed -Leaf) -eq 'Renamed') 'Rename'
-$ui.Templates.SelectedIndex=0
+Set-TemplateSelection $null
+$ui.External.Tag=$ui.Internal.Tag='default'
 Select-Default
 Check ($ui.Templates.SelectedItem.Tag -eq $renamed) 'Startup template'
 Manage-Template 'Delete' $renamed
@@ -210,11 +211,26 @@ $office=Convert-TemplateHtml '<html><head><meta charset="utf-8"></head><body>Hi<
 Check ($office.Html -eq '<html><body>Hi<br />Team</body></html>') 'Skip HTML metadata'
 & {
     function Request-TemplateName($operation){'Menu copy'}
+    function Confirm-ReplaceDrafts {$true}
+    $ui.Templates.SelectedIndex=1
+    Check ((RangeOf $ui.External).Text.Contains('Our office') -and (RangeOf $ui.Internal).Text.Contains('reopens')) 'Load both on selection'
+    $ui.External.AppendText(' draft')
+    & {
+        function Confirm-ReplaceDrafts {$false}
+        $ui.Templates.SelectedIndex=2
+        Check ($ui.Templates.SelectedIndex -eq 1 -and (RangeOf $ui.External).Text.Contains(' draft')) 'Cancel switch'
+        Click-Control $ui.NewTemplate
+        Check ((RangeOf $ui.External).Text.Contains(' draft')) 'Cancel new'
+    }
+    Click-Control $ui.NewTemplate
+    Check (!$ui.External.IsReadOnly -and !(RangeOf $ui.External).Text.Trim() -and !(RangeOf $ui.Internal).Text.Trim() -and $ui.Templates.SelectedIndex -eq -1) 'Blank template'
     $ui.Templates.SelectedIndex=0
+    $ui.External.AppendText('discard on duplicate')
     Click-Control $ui.Manage
     $menu=$ui.Manage.Tag
     $menu.Items[0].RaiseEvent([Windows.RoutedEventArgs]::new([Windows.Controls.MenuItem]::ClickEvent))
     $menu.IsOpen=$false
+    Check (!(RangeOf $ui.External).Text.Contains('discard on duplicate') -and (RangeOf $ui.External).Text.Contains('out of the office')) 'Duplicate loads saved content'
     Check ($ui.Templates.SelectedItem.Content -eq 'Menu copy') 'Duplicate via menu'
     Check (Test-Path -LiteralPath (Join-Path $templateRoot 'Menu copy/external.html')) 'Copied file'
 }
