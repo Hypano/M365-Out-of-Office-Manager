@@ -36,5 +36,3 @@ function Write-Reply($row){
     Set-MailboxAutoReplyConfiguration -Identity $row.Email @params -ErrorAction Stop -Confirm:$false | Out-Null
     Read-Config $row.Email
 }
-
-

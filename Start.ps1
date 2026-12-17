@@ -167,6 +167,3 @@ if(!$Test){
     $ui.External.AppendText((L "Vielen Dank für Ihre Nachricht.`nWir sind ab {ReturnDate} wieder für Sie da.`n`nFreundliche Grüße`n{DisplayName}" "Thank you for your message.`nWe will be back on {ReturnDate}.`n`nBest regards`n{DisplayName}"))
     try{[void]$window.ShowDialog()}finally{if($live){Exchange Close}; $worker.Dispose()}
 }
-
-
-

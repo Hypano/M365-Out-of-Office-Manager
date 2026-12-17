@@ -36,5 +36,3 @@
 <WrapPanel><CheckBox Name="Backup" VerticalAlignment="Center" Margin="5"/><Button Name="Restore" Content="Restore"/></WrapPanel>
 </StackPanel></ScrollViewer></Border>
 </DockPanel></Window>
-
-
