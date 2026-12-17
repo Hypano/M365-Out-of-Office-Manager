@@ -8,9 +8,9 @@ Set automatic replies for one mailbox, a team or an entire office in Microsoft 3
 
 ## Install and start
 
-1. Download **M365-OOF-1.0.0.zip** from the release page. Save the optional SHA-256 checksum alongside it.
-2. Before extracting, verify the download. In PowerShell, run `Get-FileHash .\M365-OOF-1.0.0.zip -Algorithm SHA256` and compare the result with the published checksum. If they differ, discard the download.
-3. Extract the complete verified ZIP to a new folder. Double-click **Start.cmd**. The first run lists any required PowerShell scripts marked as downloads by Windows. Review the paths. Type **Y** and press Enter to unblock the listed files, or **N** to exit without changes. The launcher uses the same console throughout and requests minimization when the app starts. Leave it open until you close the app.
+1. Download **M365-OOF-1.0.1.zip** from the release page. Save the optional SHA-256 checksum alongside it.
+2. Before extracting, verify the download. In PowerShell, run `Get-FileHash .\M365-OOF-1.0.1.zip -Algorithm SHA256` and compare the result with the published checksum. If they differ, discard the download.
+3. Extract the complete verified ZIP to a new folder. Double-click **Start.cmd**. The first run lists any required PowerShell scripts marked as downloads by Windows. Review the paths. Type **Y** and press Enter to unblock the listed files, or **N** to exit without changes. The launcher uses the same console throughout and shows a three-second countdown before minimizing it and opening the app. Leave it open until you close the app.
 4. If verification fails, extract a fresh copy from the official release. Use the packaged Windows ZIP. Source archives or changed line endings can produce different hashes.
 
 The launcher compares five runtime scripts and Main.xaml against SHA-256 values embedded in Start.cmd. This detects file mismatches, but cannot authenticate the launcher itself. Check the ZIP against the independently published GitHub digest first. Setup works offline and leaves unrelated files and Tests.ps1 untouched.

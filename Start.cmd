@@ -11,7 +11,7 @@ echo Checking M365 Out of Office Manager files...
  "'Exchange.ps1'='DE53BF61F2E572FDC5065381C4302761B362E5DB8763C6D99264D6C4BE0BD536';" ^
  "'Language.ps1'='C84D79B1547B1C6E0D1CD3EDCCAA25C0A399280098DFBED06385C989C010C831';" ^
  "'Start.ps1'='A28B785FB88B65CC425D4CB4E8E65A8E11C78831F2872FB62C11E391A9229AAB';" ^
- "'Main.xaml'='CF5CDDC98126BB9D6FF9BD5F2D6180D28A823C7B6EE6C8E362C9B81EEE06BC6C';" ^
+ "'Main.xaml'='FC5B19360CF186CE8582BE55E0056FBE10CC76482F955B2401BF434CD6DDF0CE';" ^
  "}; $pending=@(); foreach($name in $expected.Keys) {" ^
  "  $path=Join-Path $env:OOF_ROOT $name; $item=Get-Item -LiteralPath $path;" ^
  "  if($item.Attributes -band [IO.FileAttributes]::ReparsePoint){throw ('Unexpected link: '+$name)};" ^
@@ -34,6 +34,8 @@ if errorlevel 1 goto failed
 if /i "%~1"=="--setup-only" exit /b 0
 echo Starting M365 Out of Office Manager...
 echo Keep this window open while the application is running.
+"%ps%" -NoProfile -NoLogo -Command "foreach($seconds in 3,2,1){Write-Host ('Minimizing in {0} s...' -f $seconds); Start-Sleep -Seconds 1}"
+if errorlevel 1 goto failed
 "%ps%" -NoLogo -NoProfile -STA -WindowStyle Minimized -ExecutionPolicy RemoteSigned -File "%~dp0Start.ps1"
 if not errorlevel 1 exit /b 0
 echo.

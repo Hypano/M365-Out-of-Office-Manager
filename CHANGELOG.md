@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.0.1
+
+- List marked runtime scripts and ask for confirmation before removing their Windows download marks. Verify the packaged scripts and XAML against the launcher checksums first.
+- Keep the same terminal throughout startup and count down for three seconds before minimizing.
+
 ## 1.0.0
 
 First stable Windows release.
