@@ -1,0 +1,9 @@
+﻿*.reply
+*.oof
+*.log
+*.pfx
+*.pem
+.env*
+*.zip
+.vscode/
+local/

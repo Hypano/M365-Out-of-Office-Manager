@@ -1,0 +1,135 @@
+﻿$worker=[powershell]::Create()
+$root=$PSScriptRoot
+$busy=$false
+function Exchange($operation,$row){
+    $script:busy=$true
+    $window.IsEnabled=$false
+    try{
+        $worker.Commands.Clear()
+        $worker.Streams.Error.Clear()
+        [void]$worker.AddScript({
+            param($root,$operation,$row)
+            $ErrorActionPreference='Stop'
+            . "$root/Core.ps1"
+            . "$root/Exchange.ps1"
+            switch($operation){
+                Open {Open-Session}
+                Write {Write-Reply $row}
+                Close {if(Get-Module ExchangeOnlineManagement){Disconnect-ExchangeOnline -Confirm:$false}}
+            }
+        }).AddArgument($root).AddArgument($operation).AddArgument($row)
+        $job=$worker.BeginInvoke()
+        while(!$job.IsCompleted){
+            [Windows.Threading.Dispatcher]::CurrentDispatcher.Invoke([action]{},'Background')
+            Start-Sleep -Milliseconds 30
+        }
+        $worker.EndInvoke($job)
+        if($worker.Streams.Error.Count){throw $worker.Streams.Error[0]}
+    }finally{$script:busy=$false; $window.IsEnabled=$true}
+}
+$ui.Connect.Add_Click({Guard {
+    $ui.Status.Text=L 'Bitte warten …' 'Please wait …'
+    $ui.Progress.IsIndeterminate=$true
+    try{
+        if($live){
+            Exchange Close
+            $script:data=@(New-Demo)
+            $script:live=$false
+            $ui.Account.Text='DEMO · Offline'
+        }else{
+            try{$session=Exchange Open}catch{try{Exchange Close}catch{}; throw}
+            if(!$session.Account){throw 'Exchange / account'}
+            $script:data=$session.Boxes
+            $script:live=$true
+            $ui.Account.Text="LIVE · $($session.Account)"
+        }
+        $selected.Clear()
+        $ui.Search.Clear()
+        Translate
+    }finally{$ui.Progress.IsIndeterminate=$false; $ui.Status.Text=''}
+}})
+$window.Add_Closing({if($script:busy){$_.Cancel=$true}})
+function Review($plan,$preview,$restore){
+    $dialog=[Windows.Window]::new()
+    $dialog.Owner=$window
+    $dialog.WindowStartupLocation='CenterOwner'
+    $dialog.Title=$ui.Account.Text+' · '+$(if($restore){$ui.Restore.Content}else{$ui.Preview.Content})
+    $dialog.Width=680
+    $dialog.Height=510
+    $panel=[Windows.Controls.DockPanel]::new()
+    $panel.Margin=16
+    $dialog.Content=$panel
+    $ok=[Windows.Controls.Button]::new()
+    $ok.Content=if($preview){L 'Schließen' 'Close'}elseif($live){L 'In Exchange ändern' 'Apply to Exchange'}else{L 'Simulieren' 'Simulate'}
+    $ok.Padding='12,8'
+    $ok.Add_Click({$dialog.DialogResult=$true})
+    [Windows.Controls.DockPanel]::SetDock($ok,'Bottom')
+    [void]$panel.Children.Add($ok)
+    $force=[Windows.Controls.CheckBox]::new()
+    $force.Margin='0,10'
+    $force.Content=L 'Geschützte Einträge überschreiben (sonst überspringen)' 'Overwrite protected entries (otherwise skipped)'
+    if(!$preview){
+        [Windows.Controls.DockPanel]::SetDock($force,'Bottom')
+        [void]$panel.Children.Add($force)
+    }
+    $view=[Windows.Controls.TextBox]::new()
+    $view.IsReadOnly=$true
+    $view.VerticalScrollBarVisibility='Auto'
+    $view.TextWrapping='Wrap'
+    $view.Padding=12
+    $view.Text=(@(foreach($row in $plan){
+        $c=$row.Next
+        $warning=if($row.Changed){L '⚠ Zwischenzeitlich geändert' '⚠ Changed since backup'}elseif(Test-Protected $row.Before){L '⚠ Geschützt' '⚠ Protected'}
+        "$($row.Email)   $warning`n$($row.Before.AutoReplyState) → $($c.AutoReplyState)   $($c.StartTime) – $($c.EndTime)   $($c.ExternalAudience)`n$($ui.InternalTab.Header) · $(Plain $c.InternalMessage)`n$($ui.ExternalTab.Header) · $(Plain $c.ExternalMessage)`n"
+    }) -join "`n")
+    [void]$panel.Children.Add($view)
+    if($dialog.ShowDialog() -and !$preview){$force.IsChecked}
+}
+function Apply-Plan($plan,$restore){
+    $overwrite=Review $plan $false $restore
+    if($null -eq $overwrite){return}
+    $todo=@($plan | Where-Object {$overwrite -or (!($_.Changed) -and !(Test-Protected $_.Before))})
+    $path=$null
+    if($ui.Backup.IsChecked -and $todo.Count){
+        $path=Pick $true 'oof'
+        if(!$path){return}
+        $snapshot=@{Account=$ui.Account.Text; Rows=$todo}
+        $snapshot | Export-Clixml -LiteralPath $path -Depth 8
+    }
+    $errors=@()
+    $ui.Progress.Value=0
+    $ui.Progress.Maximum=[Math]::Max(1,[int]$todo.Count)
+    foreach($row in $todo){
+        $ui.Status.Text=$row.Email
+        $box=$data | Where-Object Email -eq $row.Email
+        try{
+            if(!$row.Before){throw 'Unknown state'}
+            if($live){$box.Config=Exchange Write $row}
+            else{
+                $box.Config=$box.Config.Clone()
+                foreach($key in $row.Next.Keys){$box.Config[$key]=$row.Next[$key]}
+            }
+            $row.Next=$box.Config
+        }catch{$errors+="$($row.Email) · $($_.Exception.Message)"}
+        $ui.Progress.Value++
+    }
+    Refresh-List
+    $ui.Status.Text="OK $($todo.Count-$errors.Count) · "+(L 'Übersprungen' 'Skipped')+" $($plan.Count-$todo.Count) · "+(L 'Fehler' 'Errors')+" $($errors.Count)"
+    if($errors){[void][Windows.MessageBox]::Show(($errors -join "`n"))}
+    if($path){$snapshot | Export-Clixml -LiteralPath $path -Depth 8}
+}
+$ui.Preview.Add_Click({Guard {Review @(New-Plan) $true $false}})
+$ui.Apply.Add_Click({Guard {Apply-Plan @(New-Plan) $false}})
+$ui.Restore.Add_Click({Guard {
+    $path=Pick $false 'oof'
+    if(!$path){return}
+    $saved=Import-Clixml -LiteralPath $path
+    if($saved.Account -ne $ui.Account.Text){throw 'Account / demo mismatch'}
+    $plan=foreach($item in $saved.Rows){
+        $box=$data | Where-Object Email -eq $item.Email
+        if(!$box.Config){throw "Mailbox / $($item.Email)"}
+        [pscustomobject]@{Email=$box.Email; Before=$box.Config; Next=$item.Before; Changed=((Get-Fingerprint $box.Config) -cne (Get-Fingerprint $item.Next))}
+    }
+    Apply-Plan @($plan) $true
+}})
+

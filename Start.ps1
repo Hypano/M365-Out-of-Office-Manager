@@ -1,0 +1,172 @@
+﻿param([switch]$Test)
+$ErrorActionPreference='Stop'
+Add-Type -AssemblyName PresentationFramework,Microsoft.VisualBasic
+. "$PSScriptRoot/Core.ps1"
+[xml]$xml=Get-Content "$PSScriptRoot/Main.xaml" -Raw
+$window=[Windows.Markup.XamlReader]::Load([Xml.XmlNodeReader]::new($xml))
+$ui=@{}
+foreach($node in $xml.SelectNodes('//*[@Name]')){$ui[$node.Name]=$window.FindName($node.Name)}
+$de=[cultureinfo]::CurrentUICulture.Name.StartsWith('de')
+$live=$false
+$data=@(New-Demo)
+$selected=@{}
+$ui.Start.SelectedDate=[datetime]::Today.AddDays(1)
+$ui.End.SelectedDate=[datetime]::Today.AddDays(8)
+$ui.Zone.Text=[TimeZoneInfo]::Local.DisplayName
+$ui.Bold.FontWeight='Bold'
+$ui.Italic.FontStyle='Italic'
+function L($g,$e){if($script:de){$g}else{$e}}
+function Editor {if($ui.Tabs.SelectedIndex -eq 1){$ui.External}else{$ui.Internal}}
+function Update-Count {$ui.Count.Text="$($selected.Count) / $($data.Count) "+(L 'ausgewählt' 'selected')}
+function Visible-Boxes {
+    $q=$ui.Search.Text
+    $data | Where-Object {(!$ui.Filter.SelectedIndex -or $_.Type -eq $ui.Filter.SelectedIndex) -and "$($_.DisplayName) $($_.Email)" -match [regex]::Escape($q)}
+}
+function Refresh-List {
+    $ui.Rows.Children.Clear()
+    foreach($box in Visible-Boxes){
+        $cb=[Windows.Controls.CheckBox]::new()
+        $cb.Margin='4,9'
+        $cb.Tag=$box
+        $cb.IsEnabled=$null -ne $box.Config
+        $cb.IsChecked=$selected.ContainsKey($box.Email)
+        $state=switch($box.Config.AutoReplyState){
+            Disabled {L 'Aus' 'Off'}
+            Enabled {L 'Aktiv' 'On'}
+            Scheduled {if(Test-Protected $box.Config){L 'Zeitplan' 'Scheduled'}else{L 'Beendet' 'Expired'}}
+            default {'?'}
+        }
+        $cb.Content="$($box.DisplayName) · $state`n$($box.Email)"
+        $cb.ToolTip="$($box.Config.StartTime) – $($box.Config.EndTime)`n"+(Plain $box.Config.InternalMessage)+"`n"+(Plain $box.Config.ExternalMessage)
+        $cb.Add_Click({
+            if($this.IsChecked){$selected[$this.Tag.Email]=$this.Tag}else{$selected.Remove($this.Tag.Email)}
+            Update-Count
+        })
+        [void]$ui.Rows.Children.Add($cb)
+    }
+    if(!$ui.Rows.Children.Count){[void]$ui.Rows.Children.Add((L 'Keine Treffer' 'No matches'))}
+    Update-Count
+}
+function Plain($html){[Net.WebUtility]::HtmlDecode(($html -replace '(?i)<br[^>]*>|</p>',"`n" -replace '<[^>]*>',''))}
+function Translate {
+    $ui.TitleText.Text=L 'Abwesenheitsmanager' 'Automatic replies'
+    $ui.FindLabel.Text=$ui.Search.ToolTip=L 'Name oder E-Mail suchen' 'Find name or email'
+    $ui.Connect.Content=if($live){L 'Trennen' 'Disconnect'}else{L 'Verbinden' 'Connect'}
+    foreach($pair in @('Boxes|Postfächer|Mailboxes','Period|Zeitraum|Schedule','StartLabel|Beginn|Start','EndLabel|Ende|End','Responses|Automatische Antwort|Automatic reply','All|Alle sichtbaren|All visible','None|Keine|Clear all','Preview|Vorschau|Preview','Apply|Prüfen und übernehmen|Review and apply','Save|Vorlage speichern|Save template','Load|Vorlage laden|Load template','Backup|Lokal sichern|Back up locally','Restore|Wiederherstellen|Restore','Clear|Format löschen|Clear style','Link|Link|Link','InternalTab|Intern|Internal','ExternalTab|Extern|External')){
+        $n,$g,$e=$pair.Split('|')
+        $c=$ui[$n]
+        $prop=if($c -is [Windows.Controls.TextBlock]){'Text'}elseif($n.EndsWith('Tab')){'Header'}else{'Content'}
+        $c.$prop=L $g $e
+    }
+    foreach($line in 'Filter|Alle Typen;Benutzer;Freigegeben|All types;User;Shared','Mode|Zeitplan;Dauerhaft;Deaktivieren|Scheduled;Always on;Disable','Audience|Extern · Alle;Extern · Kontakte;Nur intern|External · All;External · Contacts;Internal only'){
+        $n,$g,$e=$line.Split('|')
+        foreach($i in 0..2){$ui[$n].Items[$i].Content=(L $g $e).Split(';')[$i]}
+    }
+    Refresh-List
+}
+function Guard([scriptblock]$action){
+    try{& $action}catch{[void][Windows.MessageBox]::Show($window,$_.Exception.Message,'M365','OK','Warning')}
+}
+$ui.Lang.Add_Click({$script:de=!$script:de; Translate})
+$ui.Search.Add_TextChanged({Refresh-List})
+$ui.Filter.Add_SelectionChanged({Refresh-List})
+$ui.All.Add_Click({foreach($box in Visible-Boxes){if($box.Config){$selected[$box.Email]=$box}}; Refresh-List})
+$ui.None.Add_Click({$selected.Clear(); Refresh-List})
+$ui.Mode.Add_SelectionChanged({
+    $ui.Dates.IsEnabled=$ui.Mode.SelectedIndex -eq 0
+    $ui.Compose.IsEnabled=$ui.Audience.IsEnabled=$ui.Mode.SelectedIndex -ne 2
+})
+foreach($name in 'Bold','Italic','Underline'){
+    $ui[$name].Add_Click({
+        $cmd='Toggle'+$this.Name
+        [Windows.Documents.EditingCommands]::$cmd.Execute($null,(Editor))
+    })
+}
+$ui.Clear.Add_Click({(Editor).Selection.ClearAllProperties()})
+$ui.Undo.Add_Click({(Editor).Undo()})
+$ui.Redo.Add_Click({(Editor).Redo()})
+foreach($name in 'Color','Size','Token'){
+    $ui[$name].Add_SelectionChanged({
+        if($this.SelectedIndex -lt 1){return}
+        $v=$this.SelectedItem.Content
+        $ed=Editor
+        switch($this.Name){
+            Color {$ed.Selection.ApplyPropertyValue([Windows.Documents.TextElement]::ForegroundProperty,[Windows.Media.BrushConverter]::new().ConvertFromString($v))}
+            Size {$ed.Selection.ApplyPropertyValue([Windows.Documents.TextElement]::FontSizeProperty,([double]$v*4/3))}
+            Token {$ed.Selection.Text="{$v}"; $ed.CaretPosition=$ed.Selection.End}
+        }
+        $this.SelectedIndex=0
+        [void]$ed.Focus()
+    })
+}
+$ui.Link.Add_Click({Guard {
+    $s=(Editor).Selection
+    if($s.IsEmpty){throw (L 'Text markieren' 'Select text')}
+    $url=[Microsoft.VisualBasic.Interaction]::InputBox('https://','Link')
+    if(!$url){return}
+    if($url -notmatch '^https?://' -or !([uri]$url).Host){throw 'HTTPS / HTTP'}
+    $link=[Windows.Documents.Hyperlink]::new($s.Start,$s.End)
+    $link.NavigateUri=$url
+}})
+function Pick($save,$ext){
+    $dialog=if($save){[Microsoft.Win32.SaveFileDialog]::new()}else{[Microsoft.Win32.OpenFileDialog]::new()}
+    $dialog.Filter="M365|*.$ext"
+    if($dialog.ShowDialog($window)){$dialog.FileName}
+}
+function RangeOf($ed){[Windows.Documents.TextRange]::new($ed.Document.ContentStart,$ed.Document.ContentEnd)}
+$ui.Save.Add_Click({Guard {
+    $path=Pick $true 'reply'
+    if($path){
+        $lines=foreach($ed in $ui.Internal,$ui.External){
+            $stream=[IO.MemoryStream]::new()
+            (RangeOf $ed).Save($stream,'Rich Text Format')
+            [Convert]::ToBase64String($stream.ToArray())
+        }
+        [IO.File]::WriteAllLines($path,[string[]]$lines)
+    }
+}})
+$ui.Load.Add_Click({Guard {
+    $path=Pick $false 'reply'
+    if($path){
+        $lines=[IO.File]::ReadAllLines($path)
+        $i=0
+        foreach($ed in $ui.Internal,$ui.External){
+            (RangeOf $ed).Load([IO.MemoryStream]::new([Convert]::FromBase64String($lines[$i++])), 'Rich Text Format')
+        }
+    }
+}})
+function New-Plan {
+    if(!$selected.Count){throw (L 'Postfach auswählen' 'Select a mailbox')}
+    $cfg=@{AutoReplyState=@('Scheduled','Enabled','Disabled')[$ui.Mode.SelectedIndex]}
+    if($cfg.AutoReplyState -eq 'Scheduled'){
+        $cfg.StartTime=Read-Time $ui.Start.SelectedDate $ui.StartTime.Text
+        $cfg.EndTime=Read-Time $ui.End.SelectedDate $ui.EndTime.Text
+        if($cfg.EndTime -le $cfg.StartTime -or $cfg.EndTime -le (Get-Date)){throw (L 'Endzeit prüfen' 'Check end time')}
+    }
+    if($cfg.AutoReplyState -ne 'Disabled'){
+        $cfg.ExternalAudience=@('All','Known','None')[$ui.Audience.SelectedIndex]
+        foreach($n in 'Internal','External'){
+            if($n -eq 'External' -and $cfg.ExternalAudience -eq 'None'){continue}
+            if(!(RangeOf $ui[$n]).Text.Trim()){throw "$n / "+(L 'Text fehlt' 'Missing text')}
+            $cfg[$n+'Message']=Convert-Reply $ui[$n].Document.Blocks
+        }
+    }
+    foreach($box in $selected.Values | Sort-Object Email){
+        $next=$cfg.Clone()
+        foreach($k in 'InternalMessage','ExternalMessage'){
+            if($cfg[$k]){$next[$k]=Expand-Reply $cfg[$k] $box $cfg}
+        }
+        [pscustomobject]@{Email=$box.Email; Before=$box.Config; Next=$next}
+    }
+}
+
+. "$PSScriptRoot/Actions.ps1"
+Translate
+if(!$Test){
+    $ui.Internal.AppendText((L "Wir sind ab {ReturnDate} wieder erreichbar.`nViele Grüße`n{DisplayName}" "We will be back on {ReturnDate}.`nBest regards`n{DisplayName}"))
+    $ui.External.AppendText((L "Vielen Dank für Ihre Nachricht.`nWir sind ab {ReturnDate} wieder für Sie da.`n`nFreundliche Grüße`n{DisplayName}" "Thank you for your message.`nWe will be back on {ReturnDate}.`n`nBest regards`n{DisplayName}"))
+    try{[void]$window.ShowDialog()}finally{if($live){Exchange Close}; $worker.Dispose()}
+}
+
+
+

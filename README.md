@@ -1,0 +1,27 @@
+﻿# M365 Out of Office Manager
+
+0.1.0 development preview for Windows. Starts offline with ten fictional mailboxes. The Exchange adapter is experimental and has only been tested with mocks. Use an authorized test tenant only.
+
+![Offline demo](demo.png)
+
+## Run
+
+From the project directory in PowerShell 7 on Windows, run `pwsh -NoProfile -STA -File .\Start.ps1`. Tested with PowerShell 7.7. No installation, network access or admin rights required for the demo. Use an approved PowerShell environment that permits local scripts. Leave security policy unchanged.
+
+1. Choose DE or EN. Filter by type or search for a name or address. Select visible adds to your selection, including previously selected hidden items. Clear all resets it. Hover over a mailbox for its current replies.
+2. Schedule in the computer's local zone using 24-hour times, enable indefinitely or disable. Ambiguous and nonexistent local times are rejected. ReturnDate means the scheduled end date. Remove schedule tokens for indefinite replies.
+3. Edit both tabs or choose internal only. Select text before formatting or adding HTTP(S) links. Paste RTF from Office using Ctrl+V. Simple paragraphs and inline formatting are supported. Avoid tables, lists, images and mixed formatting within a token. Use {} to insert tokens. Use DisplayName instead of missing first or last names for shared mailboxes.
+4. Save both messages as a local .reply template. Preview shows resolved plain text per address. Review and apply opens a separate confirmation. Active and future entries are skipped unless you choose overwrite, including when disabling. Demo changes disappear on exit or connection.
+5. Optional .oof snapshots contain previous and expected configurations. Restore reviews the saved addresses for the same account and flags later changes. Keep backups and templates private, unencrypted, outside the checkout in a protected folder. Only open trusted files.
+
+## Exchange lab validation
+
+Install a compatible ExchangeOnlineManagement module using `Install-Module ExchangeOnlineManagement -Scope CurrentUser` if approved. Connect launches interactive Microsoft authentication including MFA. Check the LIVE account and all selected addresses. Draft text persists across connections. Disconnect returns to demo.
+
+Use scoped Exchange RBAC allowing Get-EXOMailbox, Get-MailboxAutoReplyConfiguration and Set-MailboxAutoReplyConfiguration for the intended recipients. Get-User is optional for personal names. No stored credentials. Unknown configurations are excluded. Writes re-read the configuration and reject stale entries. Reconnect after errors to refresh. Reads are sequential and can take time. Input is locked while requests run.
+
+Developer checks: `pwsh -NoProfile -STA -File .\Tests.ps1` opens WPF windows briefly and uses fictional data. No tenant required.
+
+Next gate before release: validate MFA, cmdlet property types, HTML round trips, external audiences, DST and cross-zone scheduling, restore and partial failures in an authorized test tenant. Verify real Word/Outlook paste and mixed-DPI displays. No live validation or release yet.
+
+[Connection](https://learn.microsoft.com/powershell/module/exchangepowershell/connect-exchangeonline) · [Mailbox inventory](https://learn.microsoft.com/powershell/module/exchangepowershell/get-exomailbox) · [Auto replies](https://learn.microsoft.com/powershell/module/exchangepowershell/set-mailboxautoreplyconfiguration)

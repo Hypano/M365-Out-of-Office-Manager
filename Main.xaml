@@ -1,0 +1,40 @@
+﻿<Window xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" Title="M365 · Reply Manager" Width="1130" Height="760" MinWidth="790" MinHeight="540" Background="#EFF3F8" FontFamily="Segoe UI" FontSize="14" Foreground="#162C49" WindowStartupLocation="CenterScreen">
+<Window.Resources>
+<Style TargetType="Button"><Setter Property="Background" Value="#F3F6FB"/><Setter Property="BorderBrush" Value="#D6DFEA"/><Setter Property="Padding" Value="10,6"/><Setter Property="Margin" Value="2"/><Setter Property="Focusable" Value="True"/></Style>
+<Style TargetType="ComboBox"><Setter Property="Margin" Value="2"/><Setter Property="Padding" Value="7"/></Style>
+<Style TargetType="TextBlock" x:Key="Heading"><Setter Property="FontWeight" Value="SemiBold"/><Setter Property="FontSize" Value="18"/><Setter Property="Margin" Value="2,6,2,10"/></Style>
+</Window.Resources>
+<DockPanel Background="#EFF3F8">
+<Border DockPanel.Dock="Top" Background="#122E50" Padding="20,14">
+<DockPanel><StackPanel DockPanel.Dock="Right" Orientation="Horizontal"><Button Name="Lang" Content="DE / EN"/><Button Name="Connect" Content="Connect"/></StackPanel>
+<TextBlock Name="TitleText" FontSize="21" Foreground="White" FontWeight="SemiBold"/>
+<TextBlock Name="Account" Foreground="#FFD580" VerticalAlignment="Center" Margin="16,0" Text="DEMO · Offline" TextTrimming="CharacterEllipsis"/></DockPanel></Border>
+<DockPanel DockPanel.Dock="Bottom" Margin="18,0,18,14">
+<Button DockPanel.Dock="Right" Name="Apply" Background="#125AC2" Foreground="White" Padding="18,9"/>
+<Button DockPanel.Dock="Right" Name="Preview"/>
+<StackPanel VerticalAlignment="Center"><TextBlock Name="Status" TextWrapping="Wrap" MaxHeight="48"/><ProgressBar Name="Progress" Height="4" Margin="0,6,20,0"/></StackPanel></DockPanel>
+<Border Width="280" Margin="16" Background="White" CornerRadius="10" Padding="14">
+<DockPanel><StackPanel DockPanel.Dock="Top">
+<TextBlock Name="Boxes" Style="{StaticResource Heading}"/>
+<TextBlock Name="FindLabel" Margin="2,0,2,4"/><TextBox Name="Search" Padding="8" Margin="2" ToolTip="Search"/>
+<ComboBox Name="Filter" SelectedIndex="0"><ComboBoxItem Content="All"/><ComboBoxItem Content="User"/><ComboBoxItem Content="Shared"/></ComboBox>
+<WrapPanel><Button Name="All" Content="All"/><Button Name="None" Content="None"/></WrapPanel></StackPanel>
+<TextBlock DockPanel.Dock="Bottom" Name="Count" FontWeight="SemiBold" Margin="4,10"/>
+<ScrollViewer VerticalScrollBarVisibility="Auto"><StackPanel Name="Rows"/></ScrollViewer></DockPanel></Border>
+<Border Background="White" CornerRadius="10" Margin="0,16,16,16" Padding="18">
+<ScrollViewer VerticalScrollBarVisibility="Auto"><StackPanel Name="Form">
+<TextBlock Name="Period" Style="{StaticResource Heading}"/>
+<WrapPanel><ComboBox Name="Mode" SelectedIndex="0"><ComboBoxItem Content="Scheduled"/><ComboBoxItem Content="Enabled"/><ComboBoxItem Content="Disabled"/></ComboBox><ComboBox Name="Audience" SelectedIndex="0"><ComboBoxItem Content="All"/><ComboBoxItem Content="Known"/><ComboBoxItem Content="None"/></ComboBox></WrapPanel>
+<WrapPanel Name="Dates"><StackPanel Margin="2,8,16,8"><TextBlock Name="StartLabel"/><StackPanel Orientation="Horizontal"><DatePicker Name="Start" Width="155"/><TextBox Name="StartTime" Width="65" Text="16:00" Padding="6"/></StackPanel></StackPanel><StackPanel Margin="2,8,16,8"><TextBlock Name="EndLabel"/><StackPanel Orientation="Horizontal"><DatePicker Name="End" Width="155"/><TextBox Name="EndTime" Width="65" Text="08:00" Padding="6"/></StackPanel></StackPanel></WrapPanel>
+<TextBlock Name="Zone" Foreground="#526781" Margin="2"/>
+<StackPanel Name="Compose">
+<TextBlock Name="Responses" Style="{StaticResource Heading}"/>
+<WrapPanel><Button Name="Bold" Focusable="False" Content="B"/><Button Name="Italic" Focusable="False" Content="I"/><Button Name="Underline" Focusable="False" Content="U"/><ComboBox Name="Size" SelectedIndex="0"><ComboBoxItem Content="pt"/><ComboBoxItem Content="10"/><ComboBoxItem Content="11"/><ComboBoxItem Content="12"/><ComboBoxItem Content="14"/><ComboBoxItem Content="16"/><ComboBoxItem Content="18"/><ComboBoxItem Content="24"/><ComboBoxItem Content="32"/></ComboBox><ComboBox Name="Color" SelectedIndex="0"><ComboBoxItem Content="◉"/><ComboBoxItem Content="Black"/><ComboBoxItem Content="Crimson"/><ComboBoxItem Content="RoyalBlue"/><ComboBoxItem Content="SeaGreen"/><ComboBoxItem Content="DarkOrange"/></ComboBox><Button Name="Link" Content="Link"/><Button Name="Clear" Content="Clear"/><Button Name="Undo" Content="↶"/><Button Name="Redo" Content="↷"/></WrapPanel>
+<TabControl Name="Tabs" Margin="2,8"><TabItem Name="InternalTab" Padding="15,6"><RichTextBox Name="Internal" Height="170" Padding="10" FontFamily="Calibri" FontSize="16" VerticalScrollBarVisibility="Auto" BorderThickness="0"/></TabItem><TabItem Name="ExternalTab" Padding="15,6"><RichTextBox Name="External" Height="170" Padding="10" FontFamily="Calibri" FontSize="16" VerticalScrollBarVisibility="Auto" BorderThickness="0"/></TabItem></TabControl>
+<WrapPanel><ComboBox Name="Token" SelectedIndex="0"><ComboBoxItem Content="{}{}"/><ComboBoxItem Content="FirstName"/><ComboBoxItem Content="LastName"/><ComboBoxItem Content="DisplayName"/><ComboBoxItem Content="Email"/><ComboBoxItem Content="StartDate"/><ComboBoxItem Content="EndDate"/><ComboBoxItem Content="ReturnDate"/></ComboBox><Button Name="Save" Content="Save"/><Button Name="Load" Content="Load"/></WrapPanel>
+</StackPanel>
+<WrapPanel><CheckBox Name="Backup" VerticalAlignment="Center" Margin="5"/><Button Name="Restore" Content="Restore"/></WrapPanel>
+</StackPanel></ScrollViewer></Border>
+</DockPanel></Window>
+
+

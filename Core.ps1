@@ -1,0 +1,72 @@
+﻿function New-Demo {
+    $i=0
+    foreach($name in 'Alex River','Jamie Lake','Morgan Stone','Robin West','Taylor Hill','Sam Brook','Support','Finance','Office','Sales'){
+        $i++
+        $first,$last=$name.Split(' ')
+        $mail=$name.Replace(' ','.').ToLower()+'@example.com'
+        $state=@('Enabled','Disabled','Scheduled','Disabled')[$i%4]
+        [pscustomobject]@{DisplayName=$name; Email=$mail; FirstName=$(if($last){$first}); LastName=$last
+            Type=$(if($last){1}else{2}); Config=@{AutoReplyState=$state; InternalMessage='<p>Demo</p>'; ExternalMessage='<p>Demo</p>'; ExternalAudience='All'; StartTime=[datetime]::Today; EndTime=[datetime]::Today.AddDays(4)}}
+    }
+}
+function Read-Time($date,$time){
+    if(!$date -or $time -notmatch '^(?:[01]\d|2[0-3]):[0-5]\d$'){throw 'Invalid date / HH:mm'}
+    $t=[datetime]::SpecifyKind($date.Date.Add([timespan]::Parse($time)), 'Unspecified')
+    $zone=[TimeZoneInfo]::Local
+    if($zone.IsInvalidTime($t) -or $zone.IsAmbiguousTime($t)){throw "DST / $t"}
+    $t
+}
+function Expand-Reply($html,$box,$config){
+    [regex]::Replace($html,'\{(\w+)\}',{
+        param($m)
+        $key=$m.Groups[1].Value
+        $value=switch($key){
+            StartDate {if($config.StartTime){$config.StartTime.ToShortDateString()}}
+            {$_ -in 'ReturnDate','EndDate'} {if($config.EndTime){$config.EndTime.ToShortDateString()}}
+            {$_ -in 'DisplayName','Email','FirstName','LastName'} {$box.$key}
+        }
+        if(!$value){throw "$($box.Email) / {$key}"}
+        [Net.WebUtility]::HtmlEncode($value)
+    })
+}
+function Convert-Inlines($items){
+    $s=''
+    foreach($item in $items){
+        if($item -is [Windows.Documents.Run]){
+            $v=[Net.WebUtility]::HtmlEncode($item.Text)
+            $color=$item.Foreground.Color.ToString().Substring(3)
+            $size=[math]::Round($item.FontSize*.75)
+            if($item.FontWeight.ToOpenTypeWeight() -ge 600){$v="<strong>$v</strong>"}
+            if($item.FontStyle -eq 'Italic'){$v="<em>$v</em>"}
+            if($item.TextDecorations.Count){$v="<u>$v</u>"}
+            $s+="<span style='color:#$color;font-size:${size}pt'>$v</span>"
+        }elseif($item -is [Windows.Documents.LineBreak]){$s+='<br>'}
+        elseif($item -is [Windows.Documents.Span]){
+            $v=Convert-Inlines $item.Inlines
+            if($item -is [Windows.Documents.Hyperlink] -and $item.NavigateUri.AbsoluteUri -match '^https?://'){
+                $url=[Net.WebUtility]::HtmlEncode($item.NavigateUri.AbsoluteUri)
+                $v="<a href='$url'>$v</a>"
+            }
+            $s+=$v
+        }else{throw 'Unsupported object'}
+    }
+    $s
+}
+function Convert-Reply($blocks){
+    $s=''
+    foreach($block in $blocks){
+        if($block -is [Windows.Documents.Paragraph]){
+            $v=Convert-Inlines $block.Inlines
+            if(!$v){$v='<br>'}
+            $s+="<p style='margin:0'>$v</p>"
+        }elseif($block -is [Windows.Documents.Section]){$s+=Convert-Reply $block.Blocks}
+        else{throw 'Unsupported layout / Ctrl+Shift+V'}
+    }
+    $s
+}
+function Get-Fingerprint($c){
+    @('AutoReplyState','InternalMessage','ExternalMessage','ExternalAudience','StartTime','EndTime').ForEach({[string]$c.$_}) -join [char]0
+}
+function Test-Protected($c){
+    $c.AutoReplyState -eq 'Enabled' -or ($c.AutoReplyState -eq 'Scheduled' -and $c.EndTime -gt (Get-Date))
+}
