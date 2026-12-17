@@ -6,6 +6,8 @@
 
 ## Run
 
+Extract the entire ZIP and double-click Start.cmd on Windows. The launcher checks for PowerShell 7 and requests RemoteSigned for the child process only. Group Policy still applies. If downloaded scripts are blocked, verify the source and contents before using Properties > Unblock on the ZIP and extracting again. Follow your IT policies.
+
 From the project directory in PowerShell 7 on Windows, run `pwsh -NoProfile -STA -File .\Start.ps1`. Tested with PowerShell 7.7. No installation, network access or admin rights required for the demo. Use an approved PowerShell environment that permits local scripts. Leave security policy unchanged.
 
 1. Choose DE or EN. Filter by type or search for a name or address. Select visible adds to your selection, including previously selected hidden items. Clear all resets it. Hover over a mailbox for its current replies.

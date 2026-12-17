@@ -14,7 +14,9 @@ foreach($width in 800,1130){
     $window.UpdateLayout()
 }
 Check ((Editor) -eq $ui.External) 'External tab on startup'
-$ui.Tabs.SelectedIndex=0
+Check ($ui.Tabs.SelectedIndex -eq 0) 'External first'
+$ui.Tabs.SelectedIndex=1
+Check ((Editor) -eq $ui.Internal) 'Internal second'
 & {
     $script:installed=$false
     $script:approved=$false

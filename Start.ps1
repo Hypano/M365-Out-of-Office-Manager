@@ -16,7 +16,7 @@ $ui.Zone.Text=[TimeZoneInfo]::Local.DisplayName
 $ui.Bold.FontWeight='Bold'
 $ui.Italic.FontStyle='Italic'
 function L($g,$e){if($script:de){$g}else{$e}}
-function Editor {if($ui.Tabs.SelectedIndex -eq 1){$ui.External}else{$ui.Internal}}
+function Editor {$ui.Tabs.SelectedItem.Content}
 function Update-Count {$ui.Count.Text="$($selected.Count) / $($data.Count) "+(L 'ausgewählt' 'selected')}
 function Visible-Boxes {
     $q=$ui.Search.Text
