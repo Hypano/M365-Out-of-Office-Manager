@@ -47,8 +47,8 @@
   "External · Contacts": "External · Contacts",
   "Internal only": "Internal only",
   "Shared draft · {0} mailboxes": "Shared draft · {0} mailboxes",
-  "InternalDraft": "We will be back on {ReturnDate}.\nBest regards\n{DisplayName}",
-  "ExternalDraft": "Thank you for your message.\nWe will be back on {ReturnDate}.\n\nBest regards\n{DisplayName}",
+  "InternalDraft": "We will be back on {ReturnDate}.\nBest regards\n{DisplayName}\n{Domain}",
+  "ExternalDraft": "Thank you for your message.\nWe will be back on {ReturnDate}.\n\nBest regards\n{DisplayName}\n{Domain}",
   "ExchangeOnlineManagement is required to sign in. Install it from the PowerShell Gallery for your Windows account and continue to sign in?": "ExchangeOnlineManagement is required to sign in. Install it from the PowerShell Gallery for your Windows account and continue to sign in?",
   "Installing ExchangeOnlineManagement …": "Installing ExchangeOnlineManagement …",
   "Installation failed. Alternatively run in PowerShell": "Installation failed. Alternatively run in PowerShell",
@@ -67,5 +67,11 @@
   "⚠ Protected": "⚠ Protected",
   "Skipped": "Skipped",
   "Errors": "Errors",
-  "No saved text": "No saved text"
+  "No saved text": "No saved text",
+  "Choose a new template name": "Choose a new template name",
+  "Invalid template name": "Invalid template name",
+  "Open personal templates": "Open personal templates",
+  "Replace both drafts?": "Replace both drafts?",
+  "Template name": "Template name",
+  "Unsupported template HTML": "Unsupported template HTML"
 }

@@ -95,12 +95,14 @@ $ui.Connect.Add_Click({Guard {
 }})
 $window.Add_Closing({if($script:busy){$_.Cancel=$true}})
 # Only render the limited markup produced by Convert-Reply. Never load a browser or external resources.
-function Add-PreviewNodes($target,$node){
+function Add-PreviewNodes($target,$node,$depth=0){
+    if($depth -gt 32){throw (L 'Unsupported template HTML')}
     foreach($child in $node.ChildNodes){
         if($child -is [Xml.XmlCharacterData]){
             $target.Inlines.Add([Windows.Documents.Run]::new($child.Value))
             continue
         }
+        if($child.LocalName -notin 'br','span','strong','em','u','a'){throw (L 'Unsupported template HTML')}
         switch($child.LocalName){
             br {$target.Inlines.Add([Windows.Documents.LineBreak]::new()); continue}
             default {
@@ -108,9 +110,13 @@ function Add-PreviewNodes($target,$node){
                 switch($child.LocalName){
                     strong {$part.FontWeight='Bold'}
                     em {$part.FontStyle='Italic'}
-                    u {$part.TextDecorations=[Windows.TextDecorations]::Underline}
+                    u {$part=[Windows.Documents.Underline]::new()}
                     a {
-                        $part.ToolTip=$child.GetAttribute('href')
+                        $url=$child.GetAttribute('href')
+                        if($url -notmatch '^https?://' -or !([uri]$url).Host){throw (L 'Unsupported template HTML')}
+                        $part=[Windows.Documents.Hyperlink]::new()
+                        $part.NavigateUri=$url
+                        $part.ToolTip=$url
                         $part.TextDecorations=[Windows.TextDecorations]::Underline
                     }
                     span {
@@ -120,7 +126,7 @@ function Add-PreviewNodes($target,$node){
                         }
                     }
                 }
-                Add-PreviewNodes $part $child
+                Add-PreviewNodes $part $child ($depth+1)
                 $target.Inlines.Add($part)
             }
         }

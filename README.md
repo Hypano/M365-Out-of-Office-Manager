@@ -44,9 +44,11 @@ The app checks each mailbox again before writing. If a configuration changed or 
 
 ## Templates and backups
 
-Save both drafts as a local `.reply` template. For a rollback, enable the backup option before applying changes. **Restore** reviews the addresses in the `.oof` snapshot for the same account and flags later changes.
+Choose a starred starter template or a personal template and click **Load template**. English and German examples cover absence, vacation and office closures. The signature uses `{DisplayName}` followed by `{Domain}`. For `alex@team.example.com`, `{Domain}` returns `team.example` (only the final suffix is removed) and `{FullDomain}` returns `team.example.com`.
 
-Templates and snapshots can contain personal data and are **unencrypted**. Store them in a protected folder outside the app directory. Open only files you trust.
+**Save template** creates a new named folder under `%LOCALAPPDATA%\M365-OOF\Templates`. The folder button opens this directory. Each template contains UTF-8 files named `external.html` and `internal.html`. Use the supplied examples as a guide. The visual editor accepts a limited XML-compatible HTML subset with html, body, br, strong, em, u, HTTP(S) links and color/size spans. Use self-closing line breaks. Images, tables, arbitrary HTML and legacy .reply files are not supported. Restart after adding folders manually. For a rollback, enable the backup option before applying changes. **Restore** reviews the addresses in the `.oof` snapshot for the same account and flags later changes.
+
+Template files and snapshots can contain personal data and are **unencrypted**. Store them in a protected folder outside the app directory. Open only files you trust.
 
 ## Languages
 

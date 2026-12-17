@@ -47,8 +47,8 @@
   "External · Contacts": "Extern · Kontakte",
   "Internal only": "Nur intern",
   "Shared draft · {0} mailboxes": "Gemeinsamer Entwurf · {0} Postfächer",
-  "InternalDraft": "Wir sind ab {ReturnDate} wieder erreichbar.\nViele Grüße\n{DisplayName}",
-  "ExternalDraft": "Vielen Dank für Ihre Nachricht.\nWir sind ab {ReturnDate} wieder für Sie da.\n\nFreundliche Grüße\n{DisplayName}",
+  "InternalDraft": "Wir sind ab {ReturnDate} wieder erreichbar.\nViele Grüße\n{DisplayName}\n{Domain}",
+  "ExternalDraft": "Vielen Dank für Ihre Nachricht.\nWir sind ab {ReturnDate} wieder für Sie da.\n\nFreundliche Grüße\n{DisplayName}\n{Domain}",
   "ExchangeOnlineManagement is required to sign in. Install it from the PowerShell Gallery for your Windows account and continue to sign in?": "Für die Anmeldung fehlt das Modul ExchangeOnlineManagement. Jetzt aus der PowerShell Gallery für dein Windows-Konto installieren und anschließend anmelden?",
   "Installing ExchangeOnlineManagement …": "ExchangeOnlineManagement wird installiert …",
   "Installation failed. Alternatively run in PowerShell": "Installation fehlgeschlagen. Alternativ in PowerShell ausführen",
@@ -67,5 +67,11 @@
   "⚠ Protected": "⚠ Geschützt",
   "Skipped": "Übersprungen",
   "Errors": "Fehler",
-  "No saved text": "Kein Text gespeichert"
+  "No saved text": "Kein Text gespeichert",
+  "Choose a new template name": "Bitte einen neuen Vorlagennamen wählen",
+  "Invalid template name": "Ungültiger Vorlagenname",
+  "Open personal templates": "Eigene Vorlagen öffnen",
+  "Replace both drafts?": "Beide Entwürfe ersetzen?",
+  "Template name": "Vorlagenname",
+  "Unsupported template HTML": "Nicht unterstütztes Vorlagen-HTML"
 }

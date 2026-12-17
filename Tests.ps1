@@ -44,6 +44,37 @@ $ui.External.SelectAll()
 $ui.External.Selection.ApplyPropertyValue([Windows.Documents.TextElement]::FontWeightProperty,[Windows.FontWeights]::Bold)
 Select-Locale 'en'
 Check ((RangeOf $ui.External).Text.Contains('Vielen Dank')) 'Preserve formatted draft'
+Check ((Expand-Reply '{Domain} {FullDomain}' @{Email='info@uk.example.org'} @{}) -eq 'uk.example uk.example.org') 'Domain'
+foreach($suffix in 'de','com','net'){
+    Check ((Expand-Reply '{Domain}' @{Email="info@example.$suffix"} @{}) -eq 'example') 'Strip suffix'
+}
+$line=[Windows.Documents.Paragraph]::new()
+Add-PreviewNodes $line ([xml]'<body><u>Label</u></body>').body
+Check ((Convert-Inlines $line.Inlines) -match '<u>Label</u>') 'Underline'
+Expect-Failure {Expand-Reply '{Domain}' @{Email='broken'} @{}}
+foreach($lang in 'de','en'){
+    Select-Locale $lang
+    Check ($ui.Templates.Items.Count -eq 3) 'Default templates'
+    foreach($entry in $ui.Templates.Items){
+        Import-Template $entry.Tag
+        foreach($ed in $ui.External,$ui.Internal){
+            $rendered=Expand-Reply (Convert-Reply $ed.Document.Blocks) $data[0] @{EndTime=[datetime]::Today}
+            Check ($rendered -match 'Alex River</strong>.*<br />.*example</span>') 'Template signature'
+        }
+    }
+}
+Save-Template 'Example'
+$dir=$ui.Templates.SelectedItem.Tag
+Check ($dir -eq (Join-Path $templateRoot 'Example')) 'Save and select'
+Expect-Failure {Save-Template 'Example'}
+Expect-Failure {Save-Template '..\escape'}
+$ui.External.Document.Blocks.Clear()
+Import-Template $dir
+Check ((RangeOf $ui.External).Text.Contains('{Domain}')) 'Reload token'
+$ui.External.AppendText('LOCAL')
+[IO.File]::WriteAllText((Join-Path $dir 'internal.html'),'<html><body><script>bad</script></body></html>')
+Expect-Failure {Import-Template $dir}
+Check ((RangeOf $ui.External).Text.Contains('LOCAL')) 'Failed load preserves drafts'
 $ui.External.Document.Blocks.Clear()
 $ui.Internal.Document.Blocks.Clear()
 $ui.Filter.SelectedIndex=2

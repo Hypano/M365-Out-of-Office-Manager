@@ -26,6 +26,13 @@ function Expand-Reply($html,$box,$config){
         param($m)
         $key=$m.Groups[1].Value
         $value=switch($key){
+            {$_ -in 'Domain','FullDomain'} {
+                if($box.Email -match '^[^@\s]+@([^@\s]+)$'){
+                    $domain=$Matches[1]
+                    if($key -eq 'FullDomain'){$domain}
+                    else{$domain -replace '\.[^.]+$',''}
+                }
+            }
             StartDate {if($config.StartTime){$config.StartTime.ToShortDateString()}}
             {$_ -in 'ReturnDate','EndDate'} {if($config.EndTime){$config.EndTime.ToShortDateString()}}
             {$_ -in 'DisplayName','Email','FirstName','LastName'} {$box.$key}
@@ -34,7 +41,7 @@ function Expand-Reply($html,$box,$config){
         [Net.WebUtility]::HtmlEncode($value)
     })
 }
-function Convert-Inlines($items){
+function Convert-Inlines($items,$underlined=$false){
     $s=''
     foreach($item in $items){
         if($item -is [Windows.Documents.Run]){
@@ -43,11 +50,11 @@ function Convert-Inlines($items){
             $size=[math]::Round($item.FontSize*.75)
             if($item.FontWeight.ToOpenTypeWeight() -ge 600){$v="<strong>$v</strong>"}
             if($item.FontStyle -eq 'Italic'){$v="<em>$v</em>"}
-            if($item.TextDecorations.Count){$v="<u>$v</u>"}
+            if($underlined -or $item.TextDecorations.Count){$v="<u>$v</u>"}
             $s+="<span style='color:#$color;font-size:${size}pt'>$v</span>"
         }elseif($item -is [Windows.Documents.LineBreak]){$s+='<br />'}
         elseif($item -is [Windows.Documents.Span]){
-            $v=Convert-Inlines $item.Inlines
+            $v=Convert-Inlines $item.Inlines ($underlined -or $item.TextDecorations.Count -gt 0)
             if($item -is [Windows.Documents.Hyperlink] -and $item.NavigateUri.AbsoluteUri -match '^https?://'){
                 $url=[Net.WebUtility]::HtmlEncode($item.NavigateUri.AbsoluteUri)
                 $v="<a href='$url'>$v</a>"
