@@ -1,16 +1,18 @@
 ﻿# M365 Out of Office Manager
 
-0.1.0 development preview for Windows. Starts offline with ten fictional mailboxes. The Exchange adapter is experimental and has only been tested with mocks. Use an authorized test tenant only.
+Schedule out-of-office replies for one mailbox or a group of Microsoft 365 users and shared mailboxes. This Windows PowerShell GUI supports English and German, personalized templates and conflict checks for Exchange Online.
+
+0.1.0 development preview for Windows. Starts offline with ten fictional mailboxes. The Exchange adapter is experimental. Automated tests use mocks. Use an authorized test tenant only.
 
 ![Offline demo](demo.png)
 
 ## Run
 
-Extract the entire ZIP and double-click Start.cmd on Windows. The launcher uses the built-in Windows PowerShell 5.1 and requests RemoteSigned for the child process only. Group Policy still applies. If downloaded scripts are blocked, verify the source and contents before using Properties > Unblock on the ZIP and extracting again. Follow your IT policies.
+Extract the entire ZIP and double-click Start.cmd on Windows. The console starts minimized. Leave it running until you close the app. The launcher uses the built-in Windows PowerShell 5.1 and requests RemoteSigned for the child process only. Group Policy still applies. If downloaded scripts are blocked, verify the source and contents before using Properties > Unblock on the ZIP and extracting again. Follow your IT policies.
 
 From the project directory in Windows PowerShell, run `powershell.exe -NoProfile -STA -File .\Start.ps1`. Tested with Windows PowerShell 5.1 and PowerShell 7.7. No installation, network access or admin rights required for the demo. Use an approved PowerShell environment that permits local scripts. Leave security policy unchanged.
 
-1. Choose DE or EN. Filter by type or search for a name or address. Select visible adds to your selection, including previously selected hidden items. Clear all resets it. Existing replies shows the last loaded settings and both texts for selected mailboxes, or all visible ones when none are selected. Stored HTML is available as read-only source. Reconnect to refresh.
+1. Choose DE or EN. Filter by type or search for a name or address. Select visible adds to your selection, including previously selected hidden items. Clear all resets it. Hover over an active or scheduled mailbox for a compact formatted excerpt. Existing replies shows the last loaded settings and both texts for selected mailboxes, or all visible ones when none are selected. Stored HTML is available as read-only source. Reconnect to refresh.
 2. Schedule using 24-hour times in the computer's local zone or use the clock button to choose another Windows time zone. Switching zones keeps the entered clock times. Date tokens follow the selected zone. The app converts the schedule to local time for Exchange. Alternatively, enable indefinitely or disable. Ambiguous and nonexistent local times are rejected. ReturnDate means the scheduled end date. Remove schedule tokens for indefinite replies.
 3. Edit both tabs or choose internal only. Drag the handle below the editor to resize both tabs. Enter starts the next line. Press twice for a blank line. Select text before formatting or adding HTTP(S) links. Paste RTF from Office using Ctrl+V. Simple paragraphs and inline formatting are supported. Avoid tables, lists, images and mixed formatting within a token. Use {} to insert tokens. Use DisplayName instead of missing first or last names for shared mailboxes.
 4. Save both messages as a local .reply template. All selected mailboxes share one draft. Select text and use the color picker or enter a six-digit hex color and press Enter. Preview renders the resolved HTML locally for each address. Switch to read-only HTML to inspect the outgoing markup. Outlook rendering may differ. The final confirmation lists all changes in plain text. Review and apply opens a separate confirmation. Active and future entries are skipped unless you choose overwrite, including when disabling. Demo changes disappear on exit or connection.

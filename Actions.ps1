@@ -184,8 +184,14 @@ function Update-ReplyPreview($selector){
                 continue
             }
             if($existing){
-                $text=Read-ExistingText $html
-                $box.Document.Blocks.Add([Windows.Documents.Paragraph]::new([Windows.Documents.Run]::new($text)))
+                $text=Format-StoredReply $html
+                $paragraph=[Windows.Documents.Paragraph]::new()
+                while($text.Inlines.Count){
+                    $run=$text.Inlines.FirstInline
+                    $text.Inlines.Remove($run)
+                    $paragraph.Inlines.Add($run)
+                }
+                $box.Document.Blocks.Add($paragraph)
                 continue
             }
             $doc=[Xml.XmlDocument]::new()
@@ -197,12 +203,6 @@ function Update-ReplyPreview($selector){
             $box.Document.Blocks.Add($paragraph)
         }
         $box.ScrollToHome()
-}
-function Read-ExistingText($html){
-    if(!$html){return (L 'Kein Text gespeichert' 'No saved text')}
-    $text=$html -replace '(?is)<(style|script|head)\b[^>]*>.*?</\1>',''
-    $text=$text -replace '[\r\n]+',' ' -replace '(?i)</(div|li|tr)>','<br>'
-    ((Plain $text) -replace '(\r?\n[ \t\u00a0]*){3,}',"`n`n").Trim()
 }
 $ui.Existing.Add_Click({Guard {
     $items=if($selected.Count){$selected.Values}else{Visible-Boxes}
@@ -308,3 +308,80 @@ $ui.Restore.Add_Click({Guard {
     }
     Apply-Plan @($plan) $true
 }})
+
+# Render a bounded subset of Exchange HTML as inert WPF text. No external resources.
+function Format-StoredReply($html,$limit=12000){
+    $view=[Windows.Controls.TextBlock]::new()
+    $view.TextWrapping='Wrap'
+    $view.FontSize=14
+    $raw=([string]$html)
+    $raw=$raw.Substring(0,[Math]::Min(64000,$raw.Length)) -replace '(?is)<(style|script|head)\b[^>]*>.*?</\1>',''
+    $stack=[Collections.Stack]::new()
+    $style=@{}
+    $length=0
+    $breaks=0
+    foreach($token in [regex]::Matches($raw,'<[^>]*>|[^<]+')){
+        $t=$token.Value
+        if($t -match '^<(/?)([\w]+)\b'){
+            $closing=$Matches[1]
+            $tag=$Matches[2]
+            if($tag -eq 'br'){$breaks++; continue}
+            if($tag -in 'div','p','li','tr' -and $length){$breaks=[Math]::Max(1,$breaks)}
+            if($tag -notin 'strong','b','i','em','u','span','font','p','div','a'){continue}
+            if($closing){
+                if($stack.Count){$style=$stack.Pop()}
+                continue
+            }
+            $stack.Push($style)
+            $style=$style.Clone()
+            if($tag -in 'b','strong' -or $t -match 'font-weight:\s*(bold|[6-9]00)'){$style.FontWeight='Bold'}
+            if($tag -in 'i','em' -or $t -match 'font-style:\s*italic'){$style.FontStyle='Italic'}
+            if($tag -in 'u','a' -or $t -match 'text-decoration:\s*underline'){$style.TextDecorations=[Windows.TextDecorations]::Underline}
+            if($t -match '(?<![-\w])color\s*[:=]\s*["'']?(#[a-f0-9]{6}|#[a-f0-9]{3}|[a-z]+)\b'){
+                try{$style.Foreground=[Windows.Media.BrushConverter]::new().ConvertFromString($Matches[1])}catch{}
+            }
+            if($t -match 'font-size:\s*(\d{1,2})(pt|px)'){
+                $size=[double]$Matches[1]
+                if($Matches[2] -eq 'pt'){$size*=4/3}
+                $style.FontSize=[Math]::Max(10.0,[Math]::Min(22.0,$size))
+            }
+            continue
+        }
+        $v=[Net.WebUtility]::HtmlDecode(($t -replace '\s+',' '))
+        if(!$v.Trim() -and $breaks){continue}
+        if($length -and $breaks){$v=("`n"*[Math]::Min(2,$breaks))+$v}
+        $breaks=0
+        $cut=$length+$v.Length -gt $limit
+        if($cut){$v=$v.Substring(0,$limit-$length)+'…'}
+        $run=[Windows.Documents.Run]::new($v)
+        foreach($key in $style.Keys){$run.$key=$style[$key]}
+        $view.Inlines.Add($run)
+        $length+=$v.Length
+        if($cut){break}
+    }
+    if(!$length){$view.Text=L 'Kein Text gespeichert' 'No saved text'}
+    $view
+}
+function New-ReplyHint($item){
+    $panel=[Windows.Controls.StackPanel]::new()
+    $panel.Width=348
+    $c=$item.Config
+    $title=[Windows.Controls.TextBlock]::new()
+    $title.Text=$item.Email
+    if($c.AutoReplyState -eq 'Scheduled'){$title.Text+="`n{0:g} – {1:g}" -f $c.StartTime,$c.EndTime}
+    $title.FontWeight='SemiBold'
+    [void]$panel.Children.Add($title)
+    foreach($n in 'External','Internal'){
+        if($n -eq 'External' -and $c.ExternalAudience -eq 'None'){continue}
+        $label=[Windows.Controls.TextBlock]::new()
+        $label.Text=$ui[$n+'Tab'].Header
+        $label.Margin='0,7,0,2'
+        $label.Foreground='SteelBlue'
+        [void]$panel.Children.Add($label)
+        $text=Format-StoredReply $c[$n+'Message'] 240
+        $text.MaxHeight=96
+        $text.TextTrimming='CharacterEllipsis'
+        [void]$panel.Children.Add($text)
+    }
+    $panel
+}

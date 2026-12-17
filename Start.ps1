@@ -80,11 +80,12 @@ function Refresh-List {
             $hint+="`n{0:g} – {1:g}" -f $box.Config.StartTime,$box.Config.EndTime
         }
         if($box.Config.AutoReplyState -in 'Scheduled','Enabled'){
-            $excerpt=((Plain $box.Config.ExternalMessage) -replace '\s+',' ').Trim()
-            if($excerpt.Length -gt 140){$excerpt=$excerpt.Substring(0,137)+'…'}
-            if($excerpt){$hint+="`n$excerpt"}
-        }
-        $cb.ToolTip=[Windows.Controls.TextBlock]@{Text=$hint; MaxWidth=330; TextWrapping='Wrap'}
+            $cb.ToolTip='…'
+            $cb.Add_ToolTipOpening({
+                $this.ToolTip=New-ReplyHint $this.Tag
+            })
+            [Windows.Controls.ToolTipService]::SetShowDuration($cb,20000)
+        }else{$cb.ToolTip=$hint}
         $cb.Add_Click({
             if($this.IsChecked){$selected[$this.Tag.Email]=$this.Tag}else{$selected.Remove($this.Tag.Email)}
             Update-Count

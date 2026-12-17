@@ -122,7 +122,10 @@ $existingTimer.Add_Tick({
 $existingTimer.Start()
 Click-Control $ui.Existing
 Check ($storedText -match 'Demo' -and (RangeOf $ui.External).Text -eq $beforeDraft) 'View existing without replacing draft'
-Check ((Read-ExistingText '<style>css</style><div>A<br>B</div>') -eq "A`nB") 'Existing HTML'
+$hint=New-ReplyHint ([pscustomobject]@{Email='demo@example.com';Config=$p.Next})
+Check ($hint.Children[4].Inlines.FirstInline.FontWeight -eq 'Bold') 'Tooltip bold'
+Check ($hint.Children[4].Inlines.FirstInline.Foreground.Color.ToString() -eq '#FFDC143C') 'Tooltip color'
+Check (((Format-StoredReply '<style>css</style><div>A<br>B</div>').Inlines.Text -join '') -eq "A`nB") 'Existing HTML'
 $timer=[Windows.Threading.DispatcherTimer]::new()
 $timer.Interval=[timespan]::FromMilliseconds(150)
 $timer.Add_Tick({
