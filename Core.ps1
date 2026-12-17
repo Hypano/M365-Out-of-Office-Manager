@@ -9,12 +9,17 @@
             Type=$(if($last){1}else{2}); Config=@{AutoReplyState=$state; InternalMessage='<p>Demo</p>'; ExternalMessage='<p>Demo</p>'; ExternalAudience='All'; StartTime=[datetime]::Today; EndTime=[datetime]::Today.AddDays(4)}}
     }
 }
-function Read-Time($date,$time){
+function Read-Time($date,$time,$zone=[TimeZoneInfo]::Local){
     if(!$date -or $time -notmatch '^(?:[01]\d|2[0-3]):[0-5]\d$'){throw 'Invalid date / HH:mm'}
     $t=[datetime]::SpecifyKind($date.Date.Add([timespan]::Parse($time)), 'Unspecified')
-    $zone=[TimeZoneInfo]::Local
-    if($zone.IsInvalidTime($t) -or $zone.IsAmbiguousTime($t)){throw "DST / $t"}
+
+    if($zone.IsInvalidTime($t) -or $zone.IsAmbiguousTime($t)){throw "DST / $($zone.DisplayName) / $t"}
     $t
+}
+function Convert-LocalTime($wall,$zone){
+    $local=[TimeZoneInfo]::ConvertTime($wall,$zone,[TimeZoneInfo]::Local)
+    if([TimeZoneInfo]::Local.IsAmbiguousTime($local)){throw "DST / $local"}
+    [datetime]::SpecifyKind($local,'Unspecified')
 }
 function Expand-Reply($html,$box,$config){
     [regex]::Replace($html,'\{(\w+)\}',{

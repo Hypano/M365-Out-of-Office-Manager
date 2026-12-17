@@ -12,7 +12,42 @@ $data=@(New-Demo)
 $selected=@{}
 $ui.Start.SelectedDate=[datetime]::Today.AddDays(1)
 $ui.End.SelectedDate=[datetime]::Today.AddDays(8)
-$ui.Zone.Text=[TimeZoneInfo]::Local.DisplayName
+function Set-Zone($zone){
+    $ui.Zone.Tag=$zone
+    $ui.ZoneName.Text=$zone.DisplayName
+    $ui.ZoneName.ToolTip=$zone.DisplayName
+}
+Set-Zone ([TimeZoneInfo]::Local)
+$ui.Zone.Add_Click({
+    $picker=[Windows.Window]::new()
+    $picker.Owner=$window
+    $picker.Title=$ui.Zone.ToolTip
+    $picker.WindowStartupLocation='CenterOwner'
+    $picker.Width=540
+    $picker.Height=400
+    $panel=[Windows.Controls.DockPanel]::new()
+    $picker.Content=$panel
+    $list=[Windows.Controls.ListBox]::new()
+    $list.DisplayMemberPath='DisplayName'
+    $list.ItemsSource=[TimeZoneInfo]::GetSystemTimeZones()
+    $list.SelectedValuePath='Id'
+    $list.SelectedValue=$ui.Zone.Tag.Id
+    $list.Add_Loaded({$this.ScrollIntoView($this.SelectedItem)})
+    $ok=[Windows.Controls.Button]::new()
+    $ok.IsDefault=$true
+    $ok.Content='OK'
+    $ok.Padding=6
+    $ok.Add_Click({$picker.DialogResult=$true})
+    $list.Add_MouseDoubleClick({$picker.DialogResult=$true})
+    $picker.Add_PreviewKeyDown({if($_.Key -eq 'Escape'){$picker.DialogResult=$false}})
+    [Windows.Controls.DockPanel]::SetDock($ok,'Bottom')
+    [void]$panel.Children.Add($ok)
+    [void]$panel.Children.Add($list)
+    if($picker.ShowDialog() -and $list.SelectedItem){Set-Zone $list.SelectedItem}
+})
+$ui.Grip.Add_DragDelta({
+    $ui.Internal.Height=$ui.External.Height=[Math]::Max(100.0,[Math]::Min(1200.0,$ui.External.Height+$_.VerticalChange))
+})
 $ui.Bold.FontWeight='Bold'
 $ui.Italic.FontStyle='Italic'
 function L($g,$e){if($script:de){$g}else{$e}}
@@ -40,7 +75,16 @@ function Refresh-List {
             default {'?'}
         }
         $cb.Content="$($box.DisplayName) · $state`n$($box.Email)"
-        $cb.ToolTip="$($box.Config.StartTime) – $($box.Config.EndTime)`n"+(Plain $box.Config.InternalMessage)+"`n"+(Plain $box.Config.ExternalMessage)
+        $hint=$box.Email
+        if($box.Config.AutoReplyState -eq 'Scheduled'){
+            $hint+="`n{0:g} – {1:g}" -f $box.Config.StartTime,$box.Config.EndTime
+        }
+        if($box.Config.AutoReplyState -in 'Scheduled','Enabled'){
+            $excerpt=((Plain $box.Config.ExternalMessage) -replace '\s+',' ').Trim()
+            if($excerpt.Length -gt 140){$excerpt=$excerpt.Substring(0,137)+'…'}
+            if($excerpt){$hint+="`n$excerpt"}
+        }
+        $cb.ToolTip=[Windows.Controls.TextBlock]@{Text=$hint; MaxWidth=330; TextWrapping='Wrap'}
         $cb.Add_Click({
             if($this.IsChecked){$selected[$this.Tag.Email]=$this.Tag}else{$selected.Remove($this.Tag.Email)}
             Update-Count
@@ -52,6 +96,8 @@ function Refresh-List {
 }
 function Plain($html){[Net.WebUtility]::HtmlDecode(($html -replace '(?i)<br[^>]*>|</p>',"`n" -replace '<[^>]*>',''))}
 function Translate {
+    $ui.Zone.ToolTip=L 'Zeitzone wählen' 'Choose time zone'
+    $ui.Grip.ToolTip=L 'Ziehen, um die Texthöhe zu ändern' 'Drag to resize editor'
     $ui.Palette.Content=L 'Farbe …' 'Color …'
     $ui.Paint.ToolTip=L 'Hex-Farbe anwenden' 'Apply hex color'
     $ui.TitleText.Text=L 'Abwesenheitsmanager' 'Automatic replies'
@@ -165,9 +211,13 @@ $ui.Load.Add_Click({Guard {
 function New-Plan {
     if(!$selected.Count){throw (L 'Postfach auswählen' 'Select a mailbox')}
     $cfg=@{AutoReplyState=@('Scheduled','Enabled','Disabled')[$ui.Mode.SelectedIndex]}
+    $wallTimes=@{}
     if($cfg.AutoReplyState -eq 'Scheduled'){
-        $cfg.StartTime=Read-Time $ui.Start.SelectedDate $ui.StartTime.Text
-        $cfg.EndTime=Read-Time $ui.End.SelectedDate $ui.EndTime.Text
+        $cfg.StartTime=Read-Time $ui.Start.SelectedDate $ui.StartTime.Text $ui.Zone.Tag
+        $cfg.EndTime=Read-Time $ui.End.SelectedDate $ui.EndTime.Text $ui.Zone.Tag
+        $wallTimes=$cfg.Clone()
+        $cfg.StartTime=Convert-LocalTime $wallTimes.StartTime $ui.Zone.Tag
+        $cfg.EndTime=Convert-LocalTime $wallTimes.EndTime $ui.Zone.Tag
         if($cfg.EndTime -le $cfg.StartTime -or $cfg.EndTime -le (Get-Date)){throw (L 'Endzeit prüfen' 'Check end time')}
     }
     if($cfg.AutoReplyState -ne 'Disabled'){
@@ -181,7 +231,7 @@ function New-Plan {
     foreach($box in $selected.Values | Sort-Object Email){
         $next=$cfg.Clone()
         foreach($k in 'InternalMessage','ExternalMessage'){
-            if($cfg[$k]){$next[$k]=Expand-Reply $cfg[$k] $box $cfg}
+            if($cfg[$k]){$next[$k]=Expand-Reply $cfg[$k] $box $wallTimes}
         }
         [pscustomobject]@{Email=$box.Email; Before=$box.Config; Next=$next}
     }

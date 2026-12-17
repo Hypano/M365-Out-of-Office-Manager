@@ -201,7 +201,14 @@ function Review($plan,$preview,$restore){
     $view.Text=(@(foreach($row in $plan){
         $c=$row.Next
         $warning=if($row.Changed){L '⚠ Zwischenzeitlich geändert' '⚠ Changed since backup'}elseif(Test-Protected $row.Before){L '⚠ Geschützt' '⚠ Protected'}
-        "$($row.Email)   $warning`n$($row.Before.AutoReplyState) → $($c.AutoReplyState)   $($c.StartTime) – $($c.EndTime)   $($c.ExternalAudience)`n$($ui.InternalTab.Header) · $(Plain $c.InternalMessage)`n$($ui.ExternalTab.Header) · $(Plain $c.ExternalMessage)`n"
+        $schedule=''
+        if($c.AutoReplyState -eq 'Scheduled'){
+            $zone=if($restore){[TimeZoneInfo]::Local}else{$ui.Zone.Tag}
+            $startAt=[TimeZoneInfo]::ConvertTime([datetime]$c.StartTime,$zone)
+            $endAt=[TimeZoneInfo]::ConvertTime([datetime]$c.EndTime,$zone)
+            $schedule="{0:g} – {1:g} · {2}" -f $startAt,$endAt,$zone.DisplayName
+        }
+        "$($row.Email)   $warning`n$($row.Before.AutoReplyState) → $($c.AutoReplyState)   $schedule   $($c.ExternalAudience)`n$($ui.InternalTab.Header) · $(Plain $c.InternalMessage)`n$($ui.ExternalTab.Header) · $(Plain $c.ExternalMessage)`n"
     }) -join "`n")
     [void]$panel.Children.Add($view)
     if($dialog.ShowDialog() -and !$preview){$force.IsChecked}

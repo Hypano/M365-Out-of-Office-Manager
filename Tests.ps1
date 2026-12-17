@@ -81,6 +81,33 @@ $previewPara=[Windows.Documents.Paragraph]::new()
 Add-PreviewNodes $previewPara ([xml]$html).html.body
 Check (([Windows.Documents.TextRange]::new($previewPara.ContentStart,$previewPara.ContentEnd).Text -replace '\r','') -eq "A`nB`nC`n`nD") 'Preview breaks'
 $window.Show()
+$window.UpdateLayout()
+$ui.Tabs.SelectedIndex=0
+$ui.External.AppendText("`nSecond`n`nFourth")
+$window.UpdateLayout()
+$lines=@($ui.External.Document.Blocks | ForEach-Object {$_.ContentStart.GetCharacterRect('Forward').Y})
+Check ($lines.Count -eq 4 -and ($lines[1]-$lines[0]) -gt 10 -and ($lines[1]-$lines[0]) -lt 26) 'Compact Enter'
+$drag=[Windows.Controls.Primitives.DragDeltaEventArgs]::new(0,55)
+$drag.RoutedEvent=[Windows.Controls.Primitives.Thumb]::DragDeltaEvent
+$ui.Grip.RaiseEvent($drag)
+Check ($ui.External.Height -eq 225 -and $ui.Internal.Height -eq 225) 'Resize both tabs'
+$berlin=[TimeZoneInfo]::FindSystemTimeZoneById('W. Europe Standard Time')
+Expect-Failure {Read-Time ([datetime]::new(2026,3,29)) '02:30' $berlin}
+Expect-Failure {Read-Time ([datetime]::new(2026,10,25)) '02:30' $berlin}
+$summer=Convert-LocalTime ([datetime]::new(2026,7,1,1,30,0)) $berlin
+Check ($summer.ToUniversalTime() -eq [datetime]::new(2026,6,30,23,30,0)) 'Summer offset'
+$zoneTimer=[Windows.Threading.DispatcherTimer]::new()
+$zoneTimer.Interval=[timespan]::FromMilliseconds(150)
+$zoneTimer.Add_Tick({
+    $zoneTimer.Stop()
+    $pickerWindow=$window.OwnedWindows[0]
+    $pickerWindow.Content.Children[1].SelectedValue='UTC'
+    Click-Control $pickerWindow.Content.Children[0]
+})
+$zoneTimer.Start()
+Click-Control $ui.Zone
+Check ($ui.Zone.Tag.Id -eq 'UTC') 'Zone picker'
+Set-Zone ([TimeZoneInfo]::Local)
 $timer=[Windows.Threading.DispatcherTimer]::new()
 $timer.Interval=[timespan]::FromMilliseconds(150)
 $timer.Add_Tick({
