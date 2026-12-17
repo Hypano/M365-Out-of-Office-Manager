@@ -13,6 +13,20 @@ foreach($width in 800,1130){
     $window.Arrange([Windows.Rect]::new(0,0,$width,650))
     $window.UpdateLayout()
 }
+Check ((Editor) -eq $ui.External) 'External tab on startup'
+$ui.Tabs.SelectedIndex=0
+& {
+    $script:installed=$false
+    $script:approved=$false
+    function Get-Module {if($script:installed){'ExchangeOnlineManagement'}}
+    function Confirm-Installation {$script:approved}
+    function Exchange($operation){Check ($operation -eq 'Install') 'Install only'; $script:installed=$true}
+    Check (!(Ensure-Module) -and !$script:installed) 'Cancel installation'
+    $script:approved=$true
+    Check ((Ensure-Module) -and $script:installed) 'Install after confirmation'
+    $script:approved=$false
+    Check (Ensure-Module) 'Existing module'
+}
 Click-Control $ui.Lang
 $ui.Filter.SelectedIndex=2
 Check ($ui.Rows.Children.Count -eq 4) 'Shared'

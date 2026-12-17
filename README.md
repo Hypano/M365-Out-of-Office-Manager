@@ -16,7 +16,7 @@ From the project directory in PowerShell 7 on Windows, run `pwsh -NoProfile -STA
 
 ## Exchange lab validation
 
-Install a compatible ExchangeOnlineManagement module using `Install-Module ExchangeOnlineManagement -Scope CurrentUser` if approved. Connect launches interactive Microsoft authentication including MFA. Check the LIVE account and all selected addresses. Draft text persists across connections. Disconnect returns to demo.
+External replies open by default. If ExchangeOnlineManagement is missing, Connect offers to install it for the current Windows user from PSGallery via Install-PSResource. Declining keeps the demo offline. Alternatively install a compatible module using `Install-Module ExchangeOnlineManagement -Scope CurrentUser` if approved. Connect launches interactive Microsoft authentication including MFA. Check the LIVE account and all selected addresses. Draft text persists across connections. Disconnect returns to demo.
 
 Use scoped Exchange RBAC allowing Get-EXOMailbox, Get-MailboxAutoReplyConfiguration and Set-MailboxAutoReplyConfiguration for the intended recipients. Get-User is optional for personal names. No stored credentials. Unknown configurations are excluded. Writes re-read the configuration and reject stale entries. Reconnect after errors to refresh. Reads are sequential and can take time. Input is locked while requests run.
 

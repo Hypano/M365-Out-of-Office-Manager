@@ -1,6 +1,24 @@
 ﻿$worker=[powershell]::Create()
 $root=$PSScriptRoot
 $busy=$false
+function Confirm-Installation {
+    $message=L 'Für die Anmeldung fehlt das Modul ExchangeOnlineManagement. Jetzt aus der PowerShell Gallery für dein Windows-Konto installieren und anschließend anmelden?' 'ExchangeOnlineManagement is required to sign in. Install it from the PowerShell Gallery for your Windows account and continue to sign in?'
+    [Windows.MessageBox]::Show($window,$message,'Microsoft 365','YesNo','Question','No') -eq 'Yes'
+}
+function Ensure-Module {
+    if(Get-Module -ListAvailable ExchangeOnlineManagement){return $true}
+    if(!(Confirm-Installation)){return $false}
+    $ui.Status.Text=L 'ExchangeOnlineManagement wird installiert …' 'Installing ExchangeOnlineManagement …'
+    try{
+        Exchange Install | Out-Null
+        if(!(Get-Module -ListAvailable ExchangeOnlineManagement)){throw 'ExchangeOnlineManagement'}
+    }catch{
+        $hint=L 'Installation fehlgeschlagen. Alternativ in PowerShell ausführen' 'Installation failed. Alternatively run in PowerShell'
+        throw "$hint`nInstall-Module ExchangeOnlineManagement -Scope CurrentUser`n`n$($_.Exception.GetBaseException().Message)"
+    }
+    $ui.Status.Text=L 'Anmeldung …' 'Signing in …'
+    return $true
+}
 function Exchange($operation,$row){
     $script:busy=$true
     $window.IsEnabled=$false
@@ -13,6 +31,10 @@ function Exchange($operation,$row){
             . "$root/Core.ps1"
             . "$root/Exchange.ps1"
             switch($operation){
+                Install {
+                    if((Get-PSResourceRepository -Name PSGallery).Uri.AbsoluteUri.TrimEnd('/') -ne 'https://www.powershellgallery.com/api/v2'){throw 'PSGallery URL'}
+                    Install-PSResource -Name ExchangeOnlineManagement -Repository PSGallery -Scope CurrentUser -TrustRepository -Confirm:$false -ErrorAction Stop
+                }
                 Open {Open-Session}
                 Write {Write-Reply $row}
                 Close {if(Get-Module ExchangeOnlineManagement){Disconnect-ExchangeOnline -Confirm:$false}}
@@ -23,7 +45,7 @@ function Exchange($operation,$row){
             [Windows.Threading.Dispatcher]::CurrentDispatcher.Invoke([action]{},'Background')
             Start-Sleep -Milliseconds 30
         }
-        $worker.EndInvoke($job)
+        try{$worker.EndInvoke($job)}catch{throw $_.Exception.GetBaseException().Message}
         if($worker.Streams.Error.Count){throw $worker.Streams.Error[0]}
     }finally{$script:busy=$false; $window.IsEnabled=$true}
 }
@@ -37,6 +59,7 @@ $ui.Connect.Add_Click({Guard {
             $script:live=$false
             $ui.Account.Text='DEMO · Offline'
         }else{
+            if(!(Ensure-Module)){return}
             try{$session=Exchange Open}catch{try{Exchange Close}catch{}; throw}
             if(!$session.Account){throw 'Exchange / account'}
             $script:data=$session.Boxes

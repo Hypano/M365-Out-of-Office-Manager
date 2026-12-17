@@ -51,8 +51,9 @@ function Plain($html){[Net.WebUtility]::HtmlDecode(($html -replace '(?i)<br[^>]*
 function Translate {
     $ui.TitleText.Text=L 'Abwesenheitsmanager' 'Automatic replies'
     $ui.FindLabel.Text=$ui.Search.ToolTip=L 'Name oder E-Mail suchen' 'Find name or email'
+    $ui.Backup.ToolTip=L 'Unverschlüsselte .oof-Datei zur späteren Wiederherstellung' 'Unencrypted .oof file for later restore'
     $ui.Connect.Content=if($live){L 'Trennen' 'Disconnect'}else{L 'Verbinden' 'Connect'}
-    foreach($pair in @('Boxes|Postfächer|Mailboxes','Period|Zeitraum|Schedule','StartLabel|Beginn|Start','EndLabel|Ende|End','Responses|Automatische Antwort|Automatic reply','All|Alle sichtbaren|All visible','None|Keine|Clear all','Preview|Vorschau|Preview','Apply|Prüfen und übernehmen|Review and apply','Save|Vorlage speichern|Save template','Load|Vorlage laden|Load template','Backup|Lokal sichern|Back up locally','Restore|Wiederherstellen|Restore','Clear|Format löschen|Clear style','Link|Link|Link','InternalTab|Intern|Internal','ExternalTab|Extern|External')){
+    foreach($pair in @('Boxes|Postfächer|Mailboxes','Period|Zeitraum|Schedule','StartLabel|Beginn|Start','EndLabel|Ende|End','Responses|Automatische Antwort|Automatic reply','All|Alle sichtbaren|All visible','None|Keine|Clear all','Preview|Vorschau|Preview','Apply|Prüfen und übernehmen|Review and apply','Save|Vorlage speichern|Save template','Load|Vorlage laden|Load template','Backup|Bisherige Antworten und Zeitpläne sichern|Back up previous replies and schedules','Restore|Wiederherstellen|Restore','Clear|Format löschen|Clear style','Link|Link|Link','InternalTab|Intern|Internal','ExternalTab|Extern|External')){
         $n,$g,$e=$pair.Split('|')
         $c=$ui[$n]
         $prop=if($c -is [Windows.Controls.TextBlock]){'Text'}elseif($n.EndsWith('Tab')){'Header'}else{'Content'}
