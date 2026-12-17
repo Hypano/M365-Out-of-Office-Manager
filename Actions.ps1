@@ -32,8 +32,14 @@ function Exchange($operation,$row){
             . "$root/Exchange.ps1"
             switch($operation){
                 Install {
-                    if((Get-PSResourceRepository -Name PSGallery).Uri.AbsoluteUri.TrimEnd('/') -ne 'https://www.powershellgallery.com/api/v2'){throw 'PSGallery URL'}
-                    Install-PSResource -Name ExchangeOnlineManagement -Repository PSGallery -Scope CurrentUser -TrustRepository -Confirm:$false -ErrorAction Stop
+                    if(Get-Command Install-PSResource -ErrorAction Ignore){
+                        if((Get-PSResourceRepository -Name PSGallery).Uri.AbsoluteUri.TrimEnd('/') -ne 'https://www.powershellgallery.com/api/v2'){throw 'PSGallery URL'}
+                        Install-PSResource -Name ExchangeOnlineManagement -Repository PSGallery -Scope CurrentUser -TrustRepository -Confirm:$false -ErrorAction Stop
+                    }else{
+                        [Net.ServicePointManager]::SecurityProtocol = [Net.ServicePointManager]::SecurityProtocol -bor [Net.SecurityProtocolType]::Tls12
+                        if((Get-PSRepository -Name PSGallery).SourceLocation.TrimEnd('/') -ne 'https://www.powershellgallery.com/api/v2'){throw 'PSGallery URL'}
+                        Install-Module -Name ExchangeOnlineManagement -Repository PSGallery -Scope CurrentUser -Force -ErrorAction Stop
+                    }
                 }
                 Open {Open-Session}
                 Write {Write-Reply $row}

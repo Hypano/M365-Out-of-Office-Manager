@@ -6,9 +6,9 @@
 
 ## Run
 
-Extract the entire ZIP and double-click Start.cmd on Windows. The launcher checks for PowerShell 7 and requests RemoteSigned for the child process only. Group Policy still applies. If downloaded scripts are blocked, verify the source and contents before using Properties > Unblock on the ZIP and extracting again. Follow your IT policies.
+Extract the entire ZIP and double-click Start.cmd on Windows. The launcher uses the built-in Windows PowerShell 5.1 and requests RemoteSigned for the child process only. Group Policy still applies. If downloaded scripts are blocked, verify the source and contents before using Properties > Unblock on the ZIP and extracting again. Follow your IT policies.
 
-From the project directory in PowerShell 7 on Windows, run `pwsh -NoProfile -STA -File .\Start.ps1`. Tested with PowerShell 7.7. No installation, network access or admin rights required for the demo. Use an approved PowerShell environment that permits local scripts. Leave security policy unchanged.
+From the project directory in Windows PowerShell, run `powershell.exe -NoProfile -STA -File .\Start.ps1`. Tested with Windows PowerShell 5.1 and PowerShell 7.7. No installation, network access or admin rights required for the demo. Use an approved PowerShell environment that permits local scripts. Leave security policy unchanged.
 
 1. Choose DE or EN. Filter by type or search for a name or address. Select visible adds to your selection, including previously selected hidden items. Clear all resets it. Hover over a mailbox for its current replies.
 2. Schedule in the computer's local zone using 24-hour times, enable indefinitely or disable. Ambiguous and nonexistent local times are rejected. ReturnDate means the scheduled end date. Remove schedule tokens for indefinite replies.
@@ -18,11 +18,11 @@ From the project directory in PowerShell 7 on Windows, run `pwsh -NoProfile -STA
 
 ## Exchange lab validation
 
-External replies open by default. If ExchangeOnlineManagement is missing, Connect offers to install it for the current Windows user from PSGallery via Install-PSResource. Declining keeps the demo offline. Alternatively install a compatible module using `Install-Module ExchangeOnlineManagement -Scope CurrentUser` if approved. Connect launches interactive Microsoft authentication including MFA. Check the LIVE account and all selected addresses. Draft text persists across connections. Disconnect returns to demo.
+External replies open by default. If ExchangeOnlineManagement is missing, Connect offers to install it for the current Windows user from PSGallery via Install-PSResource or Install-Module. Declining keeps the demo offline. Alternatively install a compatible module using `Install-Module ExchangeOnlineManagement -Scope CurrentUser` if approved. Connect launches interactive Microsoft authentication including MFA. Check the LIVE account and all selected addresses. Draft text persists across connections. Disconnect returns to demo.
 
 Use scoped Exchange RBAC allowing Get-EXOMailbox, Get-MailboxAutoReplyConfiguration and Set-MailboxAutoReplyConfiguration for the intended recipients. Get-User is optional for personal names. No stored credentials. Unknown configurations are excluded. Writes re-read the configuration and reject stale entries. Reconnect after errors to refresh. Reads are sequential and can take time. Input is locked while requests run.
 
-Developer checks: `pwsh -NoProfile -STA -File .\Tests.ps1` opens WPF windows briefly and uses fictional data. No tenant required.
+Developer checks: `powershell.exe -NoProfile -STA -File .\Tests.ps1` opens WPF windows briefly and uses fictional data. No tenant required.
 
 Next gate before release: validate MFA, cmdlet property types, HTML round trips, external audiences, DST and cross-zone scheduling, restore and partial failures in an authorized test tenant. Verify real Word/Outlook paste and mixed-DPI displays. No live validation or release yet.
 
