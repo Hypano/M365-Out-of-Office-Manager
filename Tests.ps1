@@ -1,6 +1,6 @@
 ﻿$ErrorActionPreference='Stop'
-. "$PSScriptRoot/Start.ps1" -Test
-. "$PSScriptRoot/Exchange.ps1"
+. "$PSScriptRoot/App/Start.ps1" -Test
+. "$PSScriptRoot/App/Exchange.ps1"
 function Check($ok,$label){if(!$ok){throw $label}}
 function Click-Control($ctrl){$ctrl.RaiseEvent([Windows.RoutedEventArgs]::new([Windows.Controls.Button]::ClickEvent))}
 function Expect-Failure($action){
@@ -76,6 +76,32 @@ $ui.External.AppendText('LOCAL')
 [IO.File]::WriteAllText((Join-Path $dir 'internal.html'),'<html><body><script>bad</script></body></html>')
 Expect-Failure {Import-Template $dir}
 Check ((RangeOf $ui.External).Text.Contains('LOCAL')) 'Failed load preserves drafts'
+$builtIn=$ui.Templates.Items[0].Tag
+Expect-Failure {Manage-Template 'Delete' $builtIn}
+Manage-Template 'Duplicate' $builtIn 'Clone'
+$clone=$ui.Templates.SelectedItem.Tag
+Manage-Template 'Set default' $clone
+Manage-Template 'Rename' $clone 'Renamed'
+$renamed=$ui.Templates.SelectedItem.Tag
+Check ((Split-Path $renamed -Leaf) -eq 'Renamed') 'Rename'
+$ui.Templates.SelectedIndex=0
+Select-Default
+Check ($ui.Templates.SelectedItem.Tag -eq $renamed) 'Startup template'
+Manage-Template 'Delete' $renamed
+Check (!(Test-Path $renamed) -and !(Test-Path (Default-File))) 'Trash and reset'
+$signature='<html><body><p>{DisplayName}</p><table><tr><td><a href="mailto:{Email}">{Email}</a></td><td><img width="80" alt="Logo" src="https://example.com/logo.png" /></td></tr></table></body></html>'
+Set-Draft $ui.External (Convert-TemplateHtml $signature)
+Check ($ui.External.IsReadOnly -and (Get-DraftHtml $ui.External) -eq $signature) 'Preserve advanced HTML'
+Save-Template 'HTML'
+Import-Template $ui.Templates.SelectedItem.Tag
+Check ((Get-DraftHtml $ui.External) -eq $signature) 'HTML roundtrip'
+Expect-Failure {Convert-TemplateHtml '<img src="file:///C:/test" />'}
+Expect-Failure {Convert-TemplateHtml '<span onclick="run()">Click</span>'}
+Expect-Failure {Convert-TemplateHtml '<a href="javascript:alert(1)">test</a>'}
+Import-Template $builtIn
+$ui.StateFilter.SelectedIndex=3
+Check ($ui.Rows.Children.Count -eq 5) 'Off filter'
+$ui.StateFilter.SelectedIndex=0
 $ui.External.Document.Blocks.Clear()
 $ui.Internal.Document.Blocks.Clear()
 $ui.Filter.SelectedIndex=2
@@ -153,6 +179,20 @@ Expect-Failure {Read-Time ([datetime]::new(2026,3,29)) '02:30' $berlin}
 Expect-Failure {Read-Time ([datetime]::new(2026,10,25)) '02:30' $berlin}
 $summer=Convert-LocalTime ([datetime]::new(2026,7,1,1,30,0)) $berlin
 Check ($summer.ToUniversalTime() -eq [datetime]::new(2026,6,30,23,30,0)) 'Summer offset'
+$ui.Tabs.SelectedIndex=0
+$sourceTimer=[Windows.Threading.DispatcherTimer]::new()
+$sourceTimer.Interval=[timespan]::FromMilliseconds(150)
+$sourceTimer.Add_Tick({
+    $sourceTimer.Stop()
+    $modal=$window.OwnedWindows[0]
+    $modal.Content.Children[1].Text='<p>{Domain}</p><img src="https://example.com/image.png" alt="Logo">'
+    Click-Control $modal.Content.Children[0].Children[0]
+})
+$sourceTimer.Start()
+Click-Control $ui.Source
+Check ($ui.External.IsReadOnly -and !$ui.FormatBar.IsEnabled) 'Source mode'
+$resolved=@(New-Plan)[0].Next.ExternalMessage
+Check ($resolved -match '<p>example</p>' -and $resolved -match 'image.png') 'HTML plan'
 $zoneTimer=[Windows.Threading.DispatcherTimer]::new()
 $zoneTimer.Interval=[timespan]::FromMilliseconds(150)
 $zoneTimer.Add_Tick({
@@ -216,5 +256,27 @@ $mock.InternalMessage='changed'
 Expect-Failure {Write-Reply $plan[0]}
 Check ($writes -eq 1) 'Conflict'
 Exchange Close
+$worker.Commands.Clear()
+[void]$worker.AddScript({
+    function global:Get-MailboxAutoReplyConfiguration {
+        param($Identity)
+        if($Identity -eq 'sales@example.com'){throw 'Unavailable'}
+        @{AutoReplyState='Enabled'}
+    }
+    function global:Get-User { @{FirstName='Alex'} }
+})
+$null=$worker.Invoke()
+$data=@(New-Demo)
+foreach($item in $data){
+    $item.Config=$null
+    $item | Add-Member NoteProperty Loading $true
+}
+Start-Details
+Check (!$ui.Apply.IsEnabled -and $ui.Search.IsEnabled) 'Inventory stays interactive'
+Check ($loadJob.AsyncWaitHandle.WaitOne(5000)) 'Background completion'
+Receive-Details
+Check ($ui.Apply.IsEnabled -and !$busy -and $ui.Progress.Value -eq 10) 'Progress completion'
+Check ($data[0].Config.AutoReplyState -eq 'Enabled' -and !$data[9].Config -and !$data[9].Loading) 'Partial result'
+
 $worker.Dispose()
 'PASS'

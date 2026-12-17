@@ -19,15 +19,20 @@ function Open-Session($phase){
     $boxes=foreach($m in Get-EXOMailbox -ResultSize Unlimited -RecipientTypeDetails UserMailbox,SharedMailbox -ErrorAction Stop){
         $email=[string]$m.PrimarySmtpAddress
         if(!$email){continue}
-        $user=$null
-        if($m.RecipientTypeDetails -eq 'UserMailbox'){
-            try{$user=Get-User -Identity $email -ErrorAction Stop}catch{}
-        }
-        try{$config=Read-Config $email}catch{$config=$null}
-        [pscustomobject]@{Email=$email; DisplayName=$m.DisplayName; FirstName=$user.FirstName; LastName=$user.LastName
-            Type=$(if($m.RecipientTypeDetails -eq 'SharedMailbox'){2}else{1}); Config=$config}
+        [pscustomobject]@{Email=$email; DisplayName=$m.DisplayName; FirstName=$null; LastName=$null
+            Type=$(if($m.RecipientTypeDetails -eq 'SharedMailbox'){2}else{1}); Config=$null; Loading=$true}
     }
     [pscustomobject]@{Account=$info[0].UserPrincipalName; Boxes=@($boxes)}
+}
+function Read-Details($items,$queue){
+    foreach($item in $items){
+        $user=$null
+        try{$config=Read-Config $item.Email}catch{$config=$null}
+        if($config -and $item.Type -eq 1){
+            try{$user=Get-User -Identity $item.Email -ErrorAction Stop}catch{}
+        }
+        $queue.Enqueue(@{Box=$item; Config=$config; First=$user.FirstName; Last=$user.LastName})
+    }
 }
 function Write-Reply($row){
     $current=Read-Config $row.Email

@@ -60,25 +60,44 @@ function Update-Count {
     $ui.Responses.Text=L 'Automatic reply'
     if($selected.Count -gt 1){$ui.Responses.Text=(L 'Shared draft · {0} mailboxes') -f $selected.Count}
     $ui.Count.Text="$($selected.Count) / $($data.Count) "+(L 'selected')}
+$states='All statuses','On','Scheduled','Off','Expired','Loading','Unavailable'
+$colors='Gray','SeaGreen','RoyalBlue','SlateGray','DarkOrange','DarkCyan','Crimson'
+function State-Index($box){
+    if($box.Loading){return 5}
+    switch($box.Config.AutoReplyState){
+        Enabled {1}
+        Scheduled {
+            if(!(Test-Protected $box.Config)){4}
+            elseif($box.Config.StartTime -le (Get-Date)){1}
+            else{2}
+        }
+        Disabled {3}
+        default {6}
+    }
+}
 function Visible-Boxes {
     $q=$ui.Search.Text
-    $data | Where-Object {(!$ui.Filter.SelectedIndex -or $_.Type -eq $ui.Filter.SelectedIndex) -and "$($_.DisplayName) $($_.Email)" -match [regex]::Escape($q)}
+    $data | Where-Object {($ui.StateFilter.SelectedIndex -le 0 -or (State-Index $_) -eq $ui.StateFilter.SelectedIndex) -and (!$ui.Filter.SelectedIndex -or $_.Type -eq $ui.Filter.SelectedIndex) -and "$($_.DisplayName) $($_.Email)" -match [regex]::Escape($q)}
 }
-function Refresh-List {
-    $ui.Rows.Children.Clear()
-    foreach($box in Visible-Boxes){
+function New-MailboxRow($box){
         $cb=[Windows.Controls.CheckBox]::new()
         $cb.Margin='4,9'
         $cb.Tag=$box
         $cb.IsEnabled=$null -ne $box.Config
         $cb.IsChecked=$selected.ContainsKey($box.Email)
-        $state=switch($box.Config.AutoReplyState){
-            Disabled {L 'Off'}
-            Enabled {L 'On'}
-            Scheduled {if(Test-Protected $box.Config){L 'Scheduled'}else{L 'Expired'}}
-            default {'?'}
-        }
-        $cb.Content="$($box.DisplayName) · $state`n$($box.Email)"
+        $index=State-Index $box
+        $label=[Windows.Controls.TextBlock]::new()
+        $label.Width=202
+        $label.TextTrimming='CharacterEllipsis'
+        $label.Inlines.Add([Windows.Documents.Run]::new($box.DisplayName+"`n"))
+        $badge=[Windows.Documents.Run]::new("● "+(L $states[$index])+"  ")
+        $badge.Foreground=$colors[$index]
+        $badge.FontSize=12
+        $label.Inlines.Add($badge)
+        $address=[Windows.Documents.Run]::new($box.Email)
+        $address.FontSize=12
+        $label.Inlines.Add($address)
+        $cb.Content=$label
         $hint=$box.Email
         if($box.Config.AutoReplyState -eq 'Scheduled'){
             $hint+="`n{0:g} – {1:g}" -f $box.Config.StartTime,$box.Config.EndTime
@@ -94,13 +113,26 @@ function Refresh-List {
             if($this.IsChecked){$selected[$this.Tag.Email]=$this.Tag}else{$selected.Remove($this.Tag.Email)}
             Update-Count
         })
-        [void]$ui.Rows.Children.Add($cb)
+        $cb
+}
+$rowLookup=@{}
+function Refresh-List {
+    $rowLookup.Clear()
+    $ui.Rows.Children.Clear()
+    foreach($box in Visible-Boxes){
+        $rowLookup[$box.Email]=$ui.Rows.Children.Add((New-MailboxRow $box))
     }
     if(!$ui.Rows.Children.Count){[void]$ui.Rows.Children.Add((L 'No matches'))}
     Update-Count
 }
 function Plain($html){[Net.WebUtility]::HtmlDecode(($html -replace '(?i)<br[^>]*>|</p>',"`n" -replace '<[^>]*>',''))}
 function Translate {
+    $ui.Manage.ToolTip=L 'Manage templates'
+    $ui.Source.ToolTip=L 'Edit HTML'
+    $idx=[Math]::Max(0,$ui.StateFilter.SelectedIndex)
+    $ui.StateFilter.Items.Clear()
+    foreach($key in $states){[void]$ui.StateFilter.Items.Add((L $key))}
+    $ui.StateFilter.SelectedIndex=$idx
     $ui.Existing.Content=L 'Existing replies'
     $ui.Folder.ToolTip=L 'Open personal templates'
     Update-Templates
@@ -129,6 +161,7 @@ function Guard([scriptblock]$action){
     try{& $action}catch{[void][Windows.MessageBox]::Show($window,$_.Exception.Message,'M365','OK','Warning')}
 }
 $ui.Search.Add_TextChanged({Refresh-List})
+$ui.StateFilter.Add_SelectionChanged({Refresh-List})
 $ui.Filter.Add_SelectionChanged({Refresh-List})
 $ui.All.Add_Click({foreach($box in Visible-Boxes){if($box.Config){$selected[$box.Email]=$box}}; Refresh-List})
 $ui.None.Add_Click({$selected.Clear(); Refresh-List})
@@ -195,92 +228,7 @@ function Pick($save,$ext){
     if($dialog.ShowDialog($window)){$dialog.FileName}
 }
 function RangeOf($ed){[Windows.Documents.TextRange]::new($ed.Document.ContentStart,$ed.Document.ContentEnd)}
-$templateRoot=Join-Path $PSScriptRoot 'own_templates'
-if($Test){
-    $templateRoot=Join-Path $env:TEMP ('OOF-'+[guid]::NewGuid())
-}
-function Update-Templates {
-    $old=$ui.Templates.SelectedItem.Tag
-    $ui.Templates.Items.Clear()
-    $code=$ui.Lang.SelectedItem.Tag.Code.Split('-')[0]
-    if($code -notin 'de','en'){$code='en'}
-    $defaults=Join-Path $PSScriptRoot "Templates\$code"
-    foreach($base in $defaults,$templateRoot){
-        foreach($folder in Get-ChildItem -LiteralPath $base -Directory -ErrorAction Ignore | Sort-Object Name){
-            if($folder.Attributes -band [IO.FileAttributes]::ReparsePoint){continue}
-            $entry=[Windows.Controls.ComboBoxItem]::new()
-            $entry.Tag=$folder.FullName
-            $entry.Content=if($base -eq $defaults){"★ $($folder.Name)"}else{$folder.Name}
-            $entry.ToolTip=$folder.FullName
-            [void]$ui.Templates.Items.Add($entry)
-            if($entry.Tag -eq $old){$ui.Templates.SelectedItem=$entry}
-        }
-    }
-    if($ui.Templates.SelectedIndex -lt 0){$ui.Templates.SelectedIndex=0}
-}
-function Read-Template($path){
-    $file=Get-Item -LiteralPath $path
-    if($file.Length -gt 524288 -or $file.Attributes -band [IO.FileAttributes]::ReparsePoint){throw $file.Name}
-    $xml=[xml]::new()
-    $xml.PreserveWhitespace=$true
-    $xml.XmlResolver=$null
-    $settings=[Xml.XmlReaderSettings]::new()
-    $settings.DtdProcessing='Prohibit'
-    $reader=[Xml.XmlReader]::Create([IO.StringReader]::new([IO.File]::ReadAllText($path)), $settings)
-    try{$xml.Load($reader)}finally{$reader.Dispose()}
-    $body=$xml.SelectSingleNode('/html/body')
-    if(!$body -or $xml.SelectNodes('/html/*').Count -ne 1 -or $xml.SelectNodes('//*').Count -gt 5000){throw (L 'Unsupported template HTML')}
-    $paragraph=[Windows.Documents.Paragraph]::new()
-    Add-PreviewNodes $paragraph $body 0
-    $paragraph
-}
-function Import-Template($dir){
-    $external=Read-Template (Join-Path $dir 'external.html')
-    $internal=Read-Template (Join-Path $dir 'internal.html')
-    foreach($editor in $ui.External,$ui.Internal){
-        $editor.Document.Blocks.Clear()
-        if($editor.Name -eq 'External'){$editor.Document.Blocks.Add($external)}
-        else{$editor.Document.Blocks.Add($internal)}
-        $editor.Tag='edited'
-    }
-}
-function Save-Template($name){
-    if(!$name -or $name.Length -gt 80 -or $name -match '[. ]$|^(con|prn|aux|nul|com\d|lpt\d)(\.|$)' -or $name.IndexOfAny([IO.Path]::GetInvalidFileNameChars()) -ge 0){throw (L 'Invalid template name')}
-    $dir=Join-Path $templateRoot $name
-    if(Test-Path -LiteralPath $dir){throw (L 'Choose a new template name')}
-    $external=Convert-Reply $ui.External.Document.Blocks
-    $internal=Convert-Reply $ui.Internal.Document.Blocks
-    $null=[IO.Directory]::CreateDirectory($templateRoot)
-    $tmp=Join-Path $templateRoot ('.'+[guid]::NewGuid())
-    $null=[IO.Directory]::CreateDirectory($tmp)
-    try{
-        [IO.File]::WriteAllText((Join-Path $tmp 'external.html'),$external)
-        [IO.File]::WriteAllText((Join-Path $tmp 'internal.html'),$internal)
-        [IO.Directory]::Move($tmp,$dir)
-    }finally{
-        if([IO.Directory]::Exists($tmp)){
-            foreach($f in 'external.html','internal.html'){[IO.File]::Delete((Join-Path $tmp $f))}
-            [IO.Directory]::Delete($tmp)
-        }
-    }
-    Update-Templates
-    $ui.Templates.SelectedItem=$ui.Templates.Items | Where-Object Tag -eq $dir
-}
-$ui.Folder.Add_Click({Guard {
-    $null=[IO.Directory]::CreateDirectory($templateRoot)
-    Invoke-Item -LiteralPath $templateRoot
-}})
-$ui.Save.Add_Click({Guard {
-    $name=[Microsoft.VisualBasic.Interaction]::InputBox((L 'Template name'),$ui.Save.Content).Trim()
-    if($name){Save-Template $name}
-}})
-$ui.Load.Add_Click({Guard {
-    if(!$ui.Templates.SelectedItem){return}
-    if($ui.External.Tag -eq 'edited' -or $ui.Internal.Tag -eq 'edited'){
-        if([Windows.MessageBox]::Show($window,(L 'Replace both drafts?'),$ui.Load.Content,'YesNo','Question','No') -ne 'Yes'){return}
-    }
-    Import-Template $ui.Templates.SelectedItem.Tag
-}})
+. "$PSScriptRoot/Templates.ps1"
 function New-Plan {
     if(!$selected.Count){throw (L 'Select a mailbox')}
     $cfg=@{AutoReplyState=@('Scheduled','Enabled','Disabled')[$ui.Mode.SelectedIndex]}
@@ -298,7 +246,7 @@ function New-Plan {
         foreach($n in 'Internal','External'){
             if($n -eq 'External' -and $cfg.ExternalAudience -eq 'None'){continue}
             if(!(RangeOf $ui[$n]).Text.Trim()){throw "$n / "+(L 'Missing text')}
-            $cfg[$n+'Message']=Convert-Reply $ui[$n].Document.Blocks
+            $cfg[$n+'Message']=Get-DraftHtml $ui[$n]
         }
     }
     foreach($box in $selected.Values | Sort-Object Email){

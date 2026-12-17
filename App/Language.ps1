@@ -10,6 +10,8 @@ function Set-DraftLanguage {
         if($editor.Tag -eq 'edited'){continue}
         $editor.Tag='loading'
         try{
+            $editor.IsReadOnly=$false
+            $editor.ToolTip=$null
             $editor.Document.Blocks.Clear()
             $editor.AppendText((L ($name+'Draft')))
         }finally{$editor.Tag='default'}
@@ -18,7 +20,7 @@ function Set-DraftLanguage {
 
 function Initialize-Language {
     $culture=[cultureinfo]::CurrentUICulture
-    $languages=@(foreach($file in Get-ChildItem -LiteralPath "$PSScriptRoot/Languages" -Filter '*.json' -File -ErrorAction Ignore){
+    $languages=@(foreach($file in Get-ChildItem -LiteralPath "$PSScriptRoot/../Languages" -Filter '*.json' -File -ErrorAction Ignore){
         try{
             $pack=Get-Content -LiteralPath $file.FullName -Raw -Encoding UTF8 | ConvertFrom-Json -ErrorAction Stop
             foreach($key in 'Language','InternalDraft','ExternalDraft'){
@@ -46,6 +48,8 @@ function Initialize-Language {
         if(!$this.SelectedItem){return}
         Set-DraftLanguage
         Translate
+        Guard {Select-Default}
+        Update-Toolbar
     })
     foreach($code in $culture.Name,$culture.TwoLetterISOLanguageName,'en',$languages[0].Code){
         $match=$languages | Where-Object Code -eq $code | Select-Object -First 1

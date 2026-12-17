@@ -6,7 +6,7 @@
         $mail=$name.Replace(' ','.').ToLower()+'@example.com'
         $state=@('Enabled','Disabled','Scheduled','Disabled')[$i%4]
         [pscustomobject]@{DisplayName=$name; Email=$mail; FirstName=$(if($last){$first}); LastName=$last
-            Type=$(if($last){1}else{2}); Config=@{AutoReplyState=$state; InternalMessage='<p>Demo</p>'; ExternalMessage='<p>Demo</p>'; ExternalAudience='All'; StartTime=[datetime]::Today; EndTime=[datetime]::Today.AddDays(4)}}
+            Type=$(if($last){1}else{2}); Config=@{AutoReplyState=$state; InternalMessage='<p>Demo</p>'; ExternalMessage='<p>Demo</p>'; ExternalAudience='All'; StartTime=[datetime]::Today.AddDays(1); EndTime=[datetime]::Today.AddDays(4)}}
     }
 }
 function Read-Time($date,$time,$zone=[TimeZoneInfo]::Local){

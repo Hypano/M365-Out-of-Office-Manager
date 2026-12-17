@@ -71,6 +71,61 @@ function Exchange($operation,$row){
         if($minimized){$window.WindowState=$previousState}
     }
 }
+$loadTimer=[Windows.Threading.DispatcherTimer]::new()
+$loadTimer.Interval=[timespan]::FromMilliseconds(400)
+function Start-Details {
+    if(!$data.Count){return}
+    $script:detailQueue=[Collections.Concurrent.ConcurrentQueue[object]]::new()
+    $worker.Commands.Clear()
+    $worker.Streams.Error.Clear()
+    [void]$worker.AddScript({
+        param($dir,$items,$queue)
+        . "$dir/Exchange.ps1"
+        Read-Details $items $queue
+    }).AddArgument($root).AddArgument($data).AddArgument($detailQueue)
+    $script:loadJob=$worker.BeginInvoke()
+    $script:busy=$true
+    $ui.Apply.IsEnabled=$ui.Connect.IsEnabled=$ui.Restore.IsEnabled=$ui.All.IsEnabled=$false
+    $ui.Progress.Maximum=$data.Count
+    $ui.Progress.Value=0
+    $ui.Status.Text=L 'Loading mailboxes …'
+    $loadTimer.Start()
+}
+function Receive-Details {
+    $finished=$loadJob.IsCompleted
+    $entry=$null
+    $changed=$false
+    while($detailQueue.TryDequeue([ref]$entry)){
+        $entry.Box.Config=$entry.Config
+        $entry.Box.FirstName=$entry.First
+        $entry.Box.LastName=$entry.Last
+        $entry.Box.Loading=$false
+        if(!$ui.StateFilter.SelectedIndex -and $rowLookup.ContainsKey($entry.Box.Email)){
+            $index=$rowLookup[$entry.Box.Email]
+            $row=New-MailboxRow $entry.Box
+            $ui.Rows.Children.RemoveAt($index)
+            $ui.Rows.Children.Insert($index,$row)
+        }
+        $ui.Progress.Value++
+        $changed=$true
+    }
+    if($finished){
+        $loadTimer.Stop()
+        try{$null=$worker.EndInvoke($loadJob)}
+        catch{$failure=$_.Exception.GetBaseException().Message}
+        finally{
+            $script:busy=$false
+            $ui.Apply.IsEnabled=$ui.Connect.IsEnabled=$ui.Restore.IsEnabled=$ui.All.IsEnabled=$true
+            foreach($item in $data){$item.Loading=$false}
+        }
+        $missing=@($data | Where-Object {!$_.Config}).Count
+        $ui.Status.Text="$(L 'Mailboxes'): $($data.Count) · $(L 'Unavailable'): $missing $failure"
+    }else{
+        $ui.Status.Text="$(L 'Loading mailboxes …') $($ui.Progress.Value) / $($data.Count)"
+    }
+    if(($changed -and $ui.StateFilter.SelectedIndex) -or $finished){Refresh-List}
+}
+$loadTimer.Add_Tick({Receive-Details})
 $ui.Connect.Add_Click({Guard {
     $ui.Status.Text=L 'Please wait …'
     $ui.Progress.IsIndeterminate=$true
@@ -92,6 +147,7 @@ $ui.Connect.Add_Click({Guard {
         $ui.Search.Clear()
         Translate
     }finally{$ui.Progress.IsIndeterminate=$false; $ui.Status.Text=''}
+    if($live){Start-Details}
 }})
 $window.Add_Closing({if($script:busy){$_.Cancel=$true}})
 # Only render the limited markup produced by Convert-Reply. Never load a browser or external resources.
@@ -102,20 +158,30 @@ function Add-PreviewNodes($target,$node,$depth=0){
             $target.Inlines.Add([Windows.Documents.Run]::new($child.Value))
             continue
         }
-        if($child.LocalName -notin 'br','span','strong','em','u','a'){throw (L 'Unsupported template HTML')}
+        if($child.LocalName -notin 'br','span','strong','em','u','a','p','b','i','div','table','tbody','tr','td','th','img','hr'){throw (L 'Unsupported template HTML')}
         switch($child.LocalName){
+            img {
+                $alt=$child.GetAttribute('alt')
+                $run=[Windows.Documents.Run]::new(" [▧ $alt] ")
+                $run.ToolTip=$child.GetAttribute('src')
+                $target.Inlines.Add($run)
+                continue
+            }
+            hr {$target.Inlines.Add([Windows.Documents.Run]::new("`n────────────`n"));continue}
             br {$target.Inlines.Add([Windows.Documents.LineBreak]::new()); continue}
             default {
                 $part=[Windows.Documents.Span]::new()
                 switch($child.LocalName){
+                    b {$part.FontWeight='Bold'}
+                    i {$part.FontStyle='Italic'}
                     strong {$part.FontWeight='Bold'}
                     em {$part.FontStyle='Italic'}
                     u {$part=[Windows.Documents.Underline]::new()}
                     a {
                         $url=$child.GetAttribute('href')
-                        if($url -notmatch '^https?://' -or !([uri]$url).Host){throw (L 'Unsupported template HTML')}
+                        if($url -notmatch '^(https?://|mailto:|tel:)'){throw (L 'Unsupported template HTML')}
                         $part=[Windows.Documents.Hyperlink]::new()
-                        $part.NavigateUri=$url
+                        if($url -notmatch '\{'){$part.NavigateUri=$url}
                         $part.ToolTip=$url
                         $part.TextDecorations=[Windows.TextDecorations]::Underline
                     }
@@ -128,6 +194,8 @@ function Add-PreviewNodes($target,$node,$depth=0){
                 }
                 Add-PreviewNodes $part $child ($depth+1)
                 $target.Inlines.Add($part)
+                if($child.LocalName -in 'p','div','tr'){$target.Inlines.Add([Windows.Documents.LineBreak]::new())}
+                if($child.LocalName -in 'td','th'){$target.Inlines.Add([Windows.Documents.Run]::new('    '))}
             }
         }
     }

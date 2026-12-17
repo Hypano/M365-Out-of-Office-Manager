@@ -6,4 +6,5 @@
 *.zip
 .vscode/
 local/
-/own_templates/
+/Templates_own/
+/dist/

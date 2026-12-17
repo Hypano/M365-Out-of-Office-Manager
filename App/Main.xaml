@@ -1,4 +1,4 @@
-﻿<Window xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" Title="M365 Out of Office Manager · 1.0.1" Width="1130" Height="850" MinWidth="790" MinHeight="540" Background="#EFF3F8" FontFamily="Segoe UI" FontSize="14" Foreground="#162C49" WindowStartupLocation="CenterScreen">
+﻿<Window xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" Title="M365 Out of Office Manager · 1.1.0" Width="1130" Height="850" MinWidth="790" MinHeight="540" Background="#EFF3F8" FontFamily="Segoe UI" FontSize="14" Foreground="#162C49" WindowStartupLocation="CenterScreen">
 <Window.Resources>
 <Style TargetType="Button"><Setter Property="Background" Value="#F3F6FB"/><Setter Property="BorderBrush" Value="#D6DFEA"/><Setter Property="Padding" Value="10,6"/><Setter Property="Margin" Value="2"/><Setter Property="Focusable" Value="True"/></Style>
 <Style TargetType="ComboBox"><Setter Property="Margin" Value="2"/><Setter Property="Padding" Value="7"/></Style>
@@ -17,7 +17,7 @@
 <DockPanel><StackPanel DockPanel.Dock="Top">
 <TextBlock Name="Boxes" Style="{StaticResource Heading}"/>
 <TextBlock Name="FindLabel" Margin="2,0,2,4"/><TextBox Name="Search" Padding="8" Margin="2" ToolTip="Search"/>
-<ComboBox Name="Filter" SelectedIndex="0"><ComboBoxItem Content="All"/><ComboBoxItem Content="User"/><ComboBoxItem Content="Shared"/></ComboBox>
+<ComboBox Name="StateFilter" SelectedIndex="0" AutomationProperties.Name="Status"/><ComboBox Name="Filter" SelectedIndex="0"><ComboBoxItem Content="All"/><ComboBoxItem Content="User"/><ComboBoxItem Content="Shared"/></ComboBox>
 <WrapPanel><Button Name="All" Content="All"/><Button Name="None" Content="None"/></WrapPanel><Button Name="Existing"/></StackPanel>
 <TextBlock DockPanel.Dock="Bottom" Name="Count" FontWeight="SemiBold" Margin="4,10"/>
 <ScrollViewer VerticalScrollBarVisibility="Auto"><StackPanel Name="Rows"/></ScrollViewer></DockPanel></Border>
@@ -33,14 +33,14 @@
 <TextBlock Name="ZoneName" VerticalAlignment="Center" FontSize="12" Foreground="#526781" MaxWidth="320" TextTrimming="CharacterEllipsis" Margin="4,0"/>
 </StackPanel>
 <StackPanel Name="Compose">
-<TextBlock Name="Responses" Style="{StaticResource Heading}"/>
-<WrapPanel><Button Name="Bold" Focusable="False" Content="B"/><Button Name="Italic" Focusable="False" Content="I"/><Button Name="Underline" Focusable="False" Content="U"/><ComboBox Name="Size" SelectedIndex="0"><ComboBoxItem Content="pt"/><ComboBoxItem Content="10"/><ComboBoxItem Content="11"/><ComboBoxItem Content="12"/><ComboBoxItem Content="14"/><ComboBoxItem Content="16"/><ComboBoxItem Content="18"/><ComboBoxItem Content="24"/><ComboBoxItem Content="32"/></ComboBox><Button Name="Palette" Content="Farbe" Focusable="False"/><TextBox Name="Hex" MaxLength="7" Width="81" Padding="5" Margin="2" Text="#164D92" ToolTip="#RRGGBB"/><Button Name="Paint" Background="#164D92" Foreground="White" Content="✓" Focusable="False"/><Button Name="Link" Content="Link"/><Button Name="Clear" Content="Clear"/><Button Name="Undo" Content="↶"/><Button Name="Redo" Content="↷"/></WrapPanel>
+<DockPanel><Button DockPanel.Dock="Right" Name="Source" Content="HTML" /><TextBlock Name="Responses" Style="{StaticResource Heading}"/></DockPanel>
+<WrapPanel Name="FormatBar"><Button Name="Bold" Focusable="False" Content="B"/><Button Name="Italic" Focusable="False" Content="I"/><Button Name="Underline" Focusable="False" Content="U"/><ComboBox Name="Size" SelectedIndex="0"><ComboBoxItem Content="pt"/><ComboBoxItem Content="10"/><ComboBoxItem Content="11"/><ComboBoxItem Content="12"/><ComboBoxItem Content="14"/><ComboBoxItem Content="16"/><ComboBoxItem Content="18"/><ComboBoxItem Content="24"/><ComboBoxItem Content="32"/></ComboBox><Button Name="Palette" Content="Farbe" Focusable="False"/><TextBox Name="Hex" MaxLength="7" Width="81" Padding="5" Margin="2" Text="#164D92" ToolTip="#RRGGBB"/><Button Name="Paint" Background="#164D92" Foreground="White" Content="✓" Focusable="False"/><Button Name="Link" Content="Link"/><Button Name="Clear" Content="Clear"/><Button Name="Undo" Content="↶"/><Button Name="Redo" Content="↷"/></WrapPanel>
 <TabControl Name="Tabs" SelectedIndex="0" Margin="2,8,2,0">
 <TabControl.Resources><Style TargetType="Paragraph"><Setter Property="Margin" Value="0"/></Style></TabControl.Resources><TabItem Name="ExternalTab" Padding="15,6"><RichTextBox Name="External" Height="170" Padding="10" FontFamily="Calibri" FontSize="16" VerticalScrollBarVisibility="Auto" BorderThickness="0"/></TabItem><TabItem Name="InternalTab" Padding="15,6"><RichTextBox Name="Internal" Height="170" Padding="10" FontFamily="Calibri" FontSize="16" VerticalScrollBarVisibility="Auto" BorderThickness="0"/></TabItem></TabControl>
 <Thumb Name="Grip" Cursor="SizeNS" Height="14" Margin="2,0,2,3">
 <Thumb.Template><ControlTemplate TargetType="Thumb"><Grid Background="Transparent"><Border Width="50" Height="4" CornerRadius="2" Background="#849BB5"/></Grid></ControlTemplate></Thumb.Template>
 </Thumb>
-<WrapPanel><ComboBox Name="Token" SelectedIndex="0"><ComboBoxItem Content="{}{}"/><ComboBoxItem Content="FirstName"/><ComboBoxItem Content="LastName"/><ComboBoxItem Content="DisplayName"/><ComboBoxItem Content="Email"/><ComboBoxItem Content="Domain"/><ComboBoxItem Content="FullDomain"/><ComboBoxItem Content="StartDate"/><ComboBoxItem Content="EndDate"/><ComboBoxItem Content="ReturnDate"/></ComboBox><ComboBox Name="Templates" Width="175" AutomationProperties.Name="Templates"/><Button Name="Load" Content="Load"/><Button Name="Save" Content="Save"/><Button Name="Folder" Content="📂"/></WrapPanel>
+<WrapPanel><ComboBox Name="Token" SelectedIndex="0"><ComboBoxItem Content="{}{}"/><ComboBoxItem Content="FirstName"/><ComboBoxItem Content="LastName"/><ComboBoxItem Content="DisplayName"/><ComboBoxItem Content="Email"/><ComboBoxItem Content="Domain"/><ComboBoxItem Content="FullDomain"/><ComboBoxItem Content="StartDate"/><ComboBoxItem Content="EndDate"/><ComboBoxItem Content="ReturnDate"/></ComboBox><ComboBox Name="Templates" Width="175" AutomationProperties.Name="Templates"/><Button Name="Load" Content="Load"/><Button Name="Save" Content="Save"/><Button Name="Manage" Content="…"/><Button Name="Folder" Content="📂"/></WrapPanel>
 </StackPanel>
 
 </StackPanel></ScrollViewer></DockPanel></Border>

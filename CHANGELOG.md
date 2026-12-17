@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.1.0
+
+- Start the portable application without a console window. The package excludes development files.
+- Load mailbox details in the background and filter by reply status.
+- Edit HTML, preserve advanced layouts, manage personal templates in Templates_own and choose language-specific defaults.
+
 ## 1.0.1
 
 - List marked runtime scripts and ask for confirmation before removing their Windows download marks. Verify the packaged scripts and XAML against the launcher checksums first.
