@@ -209,6 +209,18 @@ Set-Zone ([TimeZoneInfo]::Local)
 Check ($ui.StateFilter.TranslatePoint([Windows.Point]::new(0,0),$window).Y -eq $ui.Filter.TranslatePoint([Windows.Point]::new(0,0),$window).Y) 'Filters aligned'
 $office=Convert-TemplateHtml '<html><head><meta charset="utf-8"></head><body>Hi<br>Team</body></html>'
 Check ($office.Html -eq '<html><body>Hi<br />Team</body></html>') 'Skip HTML metadata'
+$mail=@"
+<html lang="en"><head><meta charset="utf-8"></head><body style="font-family:Calibri,Arial,sans-serif;font-size:12pt;line-height:1.4">
+<p style="margin:0 0 16px"><strong style="color:#124578">{ReturnDate}</strong><br>{DisplayName}</p>
+<div style="font-size:10.5pt;border-top:1px solid #cccccc"><img src="https://example.com/image.png?a=1&b=2" alt="Logo" style="alignment-baseline:middle;border:0;display:inline-block;vertical-align:middle;height:16px;width:66.6667px;max-width:100px;" width="66.6667" height="16"><a href="tel:+123" style="color:inherit;white-space:nowrap">Call</a></div>
+</body></html>
+"@
+$parsed=Convert-TemplateHtml $mail
+Check ($parsed.Advanced -and $parsed.Html.Contains('font-family:Calibri') -and $parsed.Html.Contains('white-space:nowrap')) 'Email styles retained'
+Check ($parsed.Html.Contains('a=1&amp;b=2') -and (Convert-TemplateHtml $parsed.Html).Html -ceq $parsed.Html) 'Stable HTML on reimport'
+Check ($parsed.Paragraph.FontSize -eq 16 -and $parsed.Paragraph.Inlines.FirstInline.NextInline.Inlines.FirstInline.Foreground.Color.ToString() -eq '#FF124578') 'Preview inherits email styles'
+Expect-Failure {Convert-TemplateHtml '<html><body style="background-color:url(https://example.com)">No</body></html>'}
+Expect-Failure {Convert-TemplateHtml '<img src="https://example.com/logo.png" onerror="bad()">'}
 & {
     function Request-TemplateName($operation){'Menu copy'}
     function Confirm-ReplaceDrafts {$true}

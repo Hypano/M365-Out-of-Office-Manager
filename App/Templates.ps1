@@ -41,10 +41,12 @@ function Convert-TemplateHtml([string]$html){
     if($html.Length -gt 524288){throw (L 'Unsupported template HTML')}
     # Keep only the message body. Office exports commonly include non-XML meta tags.
     $html=$html.Trim() -replace '(?is)^<!doctype\s+html\s*>\s*',''
-    if($html -match '(?is)^<html\b[^>]*>\s*(?:<head\b[^>]*>.*?</head>\s*)?<body\b[^>]*>(.*)</body>\s*</html>$'){
-        $html='<html><body>'+$Matches[1]+'</body></html>'
+    if($html -match '(?is)^<html\b[^>]*>\s*(?:<head\b[^>]*>.*?</head>\s*)?(<body\b[^>]*>.*</body>)\s*</html>$'){
+        $html='<html>'+$Matches[1]+'</html>'
     }
     $html=$html -replace '(?i)<br\s*>','<br />' -replace '&nbsp;','&#160;' -replace '(?i)<(img|hr)\b([^<>]*?)(?<!/)>','<$1$2 />'
+    # Normalize unescaped query separators in links without double-encoding entities.
+    $html=$html -replace '&(?=[a-zA-Z0-9_.-]+=)','&amp;'
     if($html -notmatch '^<html>'){$html="<html><body>$html</body></html>"}
     $xml=[xml]::new()
     $xml.PreserveWhitespace=$true
@@ -71,10 +73,11 @@ function Convert-TemplateHtml([string]$html){
                 style {
                     if($v -match '[^a-z0-9 #;:.,%()\-]' -or $v -match 'url|expression|behavior|binding'){throw $errorText}
                     foreach($rule in $v.Split(';')){
-                        if($rule.Trim() -and $rule -notmatch '^\s*(color|background-color|font-(size|family|style|weight)|text-(align|decoration)|vertical-align|line-height|width|height|border(-[a-z]+)?|padding(-[a-z]+)?|margin(-[a-z]+)?)\s*:'){throw $errorText}
+                        if($rule.Trim() -and $rule -notmatch '^\s*(color|background-color|font-(size|family|style|weight)|text-(align|decoration)|alignment-baseline|vertical-align|line-height|white-space|display|((min|max)-)?(width|height)|border(-[a-z]+)?|padding(-[a-z]+)?|margin(-[a-z]+)?)\s*:'){throw $errorText}
                     }
                     if($tag -ne 'span' -or $v -notmatch '^color:#[0-9A-F]{6};font-size:\d+pt$'){$advanced=$true}
                 }
+                lang {if($v -notmatch '^[a-z0-9-]+$'){throw $errorText}}
                 default {
                     if($attr.Name -cnotin 'width','height','alt','title','cellspacing','cellpadding','role','align','border','colspan','valign'){throw "$errorText · $($attr.Name)"}
                     $advanced=$true

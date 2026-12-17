@@ -49,7 +49,7 @@ Open **…** beside the template list to duplicate and open a saved template, ch
 
 ### HTML mode
 
-Click **HTML** on the active tab to import a .html file or edit markup. Use a simple fragment or an html/body document with quoted attributes. Close tags and escape ampersands. Scripts, active content, external stylesheets and arbitrary web pages are unsupported. Tables, inline email styles, mailto links and public HTTPS images are supported in source mode. For example:
+Click **HTML** on the active tab to import a .html file or edit markup. Use a simple fragment or an html/body document with quoted attributes. The importer skips document metadata, retains supported body styles and accepts standard br, hr and img tags without a closing slash. Inline styles include display, alignment-baseline, white-space and min/max dimensions. External images stay offline in the preview. Recipients can see the full image URL, including any query parameters. Scripts, active content, external stylesheets and arbitrary web pages are unsupported. Tables, inline email styles, mailto links and public HTTPS images are supported in source mode. For example:
 
 ```html
 <table role="presentation"><tr>

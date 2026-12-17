@@ -150,9 +150,23 @@ $ui.Connect.Add_Click({Guard {
     if($live){Start-Details}
 }})
 $window.Add_Closing({if($script:busy){$_.Cancel=$true}})
-# Only render the limited markup produced by Convert-Reply. Never load a browser or external resources.
+# Render basic inline styles locally, without loading external resources.
+function Set-PreviewStyle($element,$style){
+    if(!$style){return}
+    if($style -match '(?:^|;)\s*color\s*:\s*(#[a-f0-9]{6}|#[a-f0-9]{3})\s*(?:;|$)'){
+        $element.Foreground=[Windows.Media.BrushConverter]::new().ConvertFromString($Matches[1])
+    }
+    if($style -match '(?:^|;)\s*font-size\s*:\s*(\d+(?:\.\d+)?)(pt|px)\s*(?:;|$)'){
+        $size=[double]$Matches[1]
+        if($Matches[2] -eq 'pt'){$size*=4/3}
+        $element.FontSize=[Math]::Max(1.0,[Math]::Min(200.0,$size))
+    }
+    if($style -match '(?:^|;)\s*font-weight\s*:\s*(bold|[6-9]00)'){$element.FontWeight='Bold'}
+    if($style -match '(?:^|;)\s*font-style\s*:\s*italic'){$element.FontStyle='Italic'}
+}
 function Add-PreviewNodes($target,$node,$depth=0){
     if($depth -gt 32){throw (L 'Unsupported template HTML')}
+    Set-PreviewStyle $target $node.GetAttribute('style')
     foreach($child in $node.ChildNodes){
         if($child -is [Xml.XmlCharacterData]){
             $target.Inlines.Add([Windows.Documents.Run]::new($child.Value))
@@ -163,7 +177,7 @@ function Add-PreviewNodes($target,$node,$depth=0){
             img {
                 $alt=$child.GetAttribute('alt')
                 $run=[Windows.Documents.Run]::new(" [▧ $alt] ")
-                $run.ToolTip=$child.GetAttribute('src')
+                $run.ToolTip=([string]$child.GetAttribute('src') -split '[?#]')[0]
                 $target.Inlines.Add($run)
                 continue
             }
@@ -184,12 +198,6 @@ function Add-PreviewNodes($target,$node,$depth=0){
                         if($url -notmatch '\{'){$part.NavigateUri=$url}
                         $part.ToolTip=$url
                         $part.TextDecorations=[Windows.TextDecorations]::Underline
-                    }
-                    span {
-                        if($child.GetAttribute('style') -match 'color:(#[0-9A-F]{6});font-size:(\d+)pt'){
-                            $part.Foreground=[Windows.Media.BrushConverter]::new().ConvertFromString($Matches[1])
-                            $part.FontSize=[double]$Matches[2]*4/3
-                        }
                     }
                 }
                 Add-PreviewNodes $part $child ($depth+1)
