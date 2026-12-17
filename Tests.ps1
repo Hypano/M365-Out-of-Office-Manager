@@ -29,7 +29,23 @@ Check ((Editor) -eq $ui.Internal) 'Internal second'
     $script:approved=$false
     Check (Ensure-Module) 'Existing module'
 }
-Click-Control $ui.Lang
+Check ($ui.Start.SelectedDate -eq [datetime]::Today.AddDays(1)) 'Tomorrow'
+Check ($ui.End.SelectedDate -eq $ui.Start.SelectedDate.AddDays(7)) 'Seven days'
+function Select-Locale($code){$ui.Lang.SelectedItem=$ui.Lang.Items | Where-Object {$_.Tag.Code -eq $code}}
+Select-Locale 'de'
+Check ((RangeOf $ui.External).Text.Contains('Vielen Dank')) 'German default'
+Select-Locale 'en'
+Check ((RangeOf $ui.External).Text.Contains('Thank you')) 'English default'
+$ui.Internal.AppendText('custom')
+Select-Locale 'de'
+Check ((RangeOf $ui.Internal).Text.Contains('custom')) 'Keep manual edits'
+Check ((RangeOf $ui.External).Text.Contains('Vielen Dank')) 'Update untouched tab'
+$ui.External.SelectAll()
+$ui.External.Selection.ApplyPropertyValue([Windows.Documents.TextElement]::FontWeightProperty,[Windows.FontWeights]::Bold)
+Select-Locale 'en'
+Check ((RangeOf $ui.External).Text.Contains('Vielen Dank')) 'Preserve formatted draft'
+$ui.External.Document.Blocks.Clear()
+$ui.Internal.Document.Blocks.Clear()
 $ui.Filter.SelectedIndex=2
 Check ($ui.Rows.Children.Count -eq 4) 'Shared'
 $ui.Search.Text='support'

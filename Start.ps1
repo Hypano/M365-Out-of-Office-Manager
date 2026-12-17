@@ -6,7 +6,7 @@ Add-Type -AssemblyName PresentationFramework,Microsoft.VisualBasic
 $window=[Windows.Markup.XamlReader]::Load([Xml.XmlNodeReader]::new($xml))
 $ui=@{}
 foreach($node in $xml.SelectNodes('//*[@Name]')){$ui[$node.Name]=$window.FindName($node.Name)}
-$de=[cultureinfo]::CurrentUICulture.Name.StartsWith('de')
+
 $live=$false
 $data=@(New-Demo)
 $selected=@{}
@@ -50,12 +50,11 @@ $ui.Grip.Add_DragDelta({
 })
 $ui.Bold.FontWeight='Bold'
 $ui.Italic.FontStyle='Italic'
-function L($g,$e){if($script:de){$g}else{$e}}
 function Editor {$ui.Tabs.SelectedItem.Content}
 function Update-Count {
-    $ui.Responses.Text=L 'Automatische Antwort' 'Automatic reply'
-    if($selected.Count -gt 1){$ui.Responses.Text=L "Gemeinsamer Entwurf · $($selected.Count) Postfächer" "Shared draft · $($selected.Count) mailboxes"}
-    $ui.Count.Text="$($selected.Count) / $($data.Count) "+(L 'ausgewählt' 'selected')}
+    $ui.Responses.Text=L 'Automatic reply'
+    if($selected.Count -gt 1){$ui.Responses.Text=(L 'Shared draft · {0} mailboxes') -f $selected.Count}
+    $ui.Count.Text="$($selected.Count) / $($data.Count) "+(L 'selected')}
 function Visible-Boxes {
     $q=$ui.Search.Text
     $data | Where-Object {(!$ui.Filter.SelectedIndex -or $_.Type -eq $ui.Filter.SelectedIndex) -and "$($_.DisplayName) $($_.Email)" -match [regex]::Escape($q)}
@@ -69,9 +68,9 @@ function Refresh-List {
         $cb.IsEnabled=$null -ne $box.Config
         $cb.IsChecked=$selected.ContainsKey($box.Email)
         $state=switch($box.Config.AutoReplyState){
-            Disabled {L 'Aus' 'Off'}
-            Enabled {L 'Aktiv' 'On'}
-            Scheduled {if(Test-Protected $box.Config){L 'Zeitplan' 'Scheduled'}else{L 'Beendet' 'Expired'}}
+            Disabled {L 'Off'}
+            Enabled {L 'On'}
+            Scheduled {if(Test-Protected $box.Config){L 'Scheduled'}else{L 'Expired'}}
             default {'?'}
         }
         $cb.Content="$($box.DisplayName) · $state`n$($box.Email)"
@@ -92,36 +91,36 @@ function Refresh-List {
         })
         [void]$ui.Rows.Children.Add($cb)
     }
-    if(!$ui.Rows.Children.Count){[void]$ui.Rows.Children.Add((L 'Keine Treffer' 'No matches'))}
+    if(!$ui.Rows.Children.Count){[void]$ui.Rows.Children.Add((L 'No matches'))}
     Update-Count
 }
 function Plain($html){[Net.WebUtility]::HtmlDecode(($html -replace '(?i)<br[^>]*>|</p>',"`n" -replace '<[^>]*>',''))}
 function Translate {
-    $ui.Existing.Content=L 'Bestehende Antworten' 'Existing replies'
-    $ui.Zone.ToolTip=L 'Zeitzone wählen' 'Choose time zone'
-    $ui.Grip.ToolTip=L 'Ziehen, um die Texthöhe zu ändern' 'Drag to resize editor'
-    $ui.Palette.Content=L 'Farbe …' 'Color …'
-    $ui.Paint.ToolTip=L 'Hex-Farbe anwenden' 'Apply hex color'
-    $ui.TitleText.Text=L 'Abwesenheitsmanager' 'Automatic replies'
-    $ui.FindLabel.Text=$ui.Search.ToolTip=L 'Name oder E-Mail suchen' 'Find name or email'
-    $ui.Backup.ToolTip=L 'Unverschlüsselte .oof-Datei zur späteren Wiederherstellung' 'Unencrypted .oof file for later restore'
-    $ui.Connect.Content=if($live){L 'Trennen' 'Disconnect'}else{L 'Verbinden' 'Connect'}
-    foreach($pair in @('Boxes|Postfächer|Mailboxes','Period|Zeitraum|Schedule','StartLabel|Beginn|Start','EndLabel|Ende|End','Responses|Automatische Antwort|Automatic reply','All|Alle sichtbaren|All visible','None|Keine|Clear all','Preview|Vorschau|Preview','Apply|Prüfen und übernehmen|Review and apply','Save|Vorlage speichern|Save template','Load|Vorlage laden|Load template','Backup|Bisherige Antworten und Zeitpläne sichern|Back up previous replies and schedules','Restore|Wiederherstellen|Restore','Clear|Format löschen|Clear style','Link|Link|Link','InternalTab|Intern|Internal','ExternalTab|Extern|External')){
-        $n,$g,$e=$pair.Split('|')
+    $ui.Existing.Content=L 'Existing replies'
+    $ui.Zone.ToolTip=L 'Choose time zone'
+    $ui.Grip.ToolTip=L 'Drag to resize editor'
+    $ui.Palette.Content=L 'Color …'
+    $ui.Paint.ToolTip=L 'Apply hex color'
+    $ui.TitleText.Text=L 'Automatic replies'
+    $ui.FindLabel.Text=$ui.Search.ToolTip=L 'Find name or email'
+    $ui.Backup.ToolTip=L 'Unencrypted .oof file for later restore'
+    $ui.Connect.Content=if($live){L 'Disconnect'}else{L 'Connect'}
+    foreach($pair in @('Boxes|Mailboxes','Period|Schedule','StartLabel|Start','EndLabel|End','Responses|Automatic reply','All|All visible','None|Clear all','Preview|Preview','Apply|Review and apply','Save|Save template','Load|Load template','Backup|Back up previous replies and schedules','Restore|Restore','Clear|Clear style','Link|Link','InternalTab|Internal','ExternalTab|External')){
+        $n,$e=$pair.Split('|')
         $c=$ui[$n]
         $prop=if($c -is [Windows.Controls.TextBlock]){'Text'}elseif($n.EndsWith('Tab')){'Header'}else{'Content'}
-        $c.$prop=L $g $e
+        $c.$prop=L $e
     }
-    foreach($line in 'Filter|Alle Typen;Benutzer;Freigegeben|All types;User;Shared','Mode|Zeitplan;Dauerhaft;Deaktivieren|Scheduled;Always on;Disable','Audience|Extern · Alle;Extern · Kontakte;Nur intern|External · All;External · Contacts;Internal only'){
-        $n,$g,$e=$line.Split('|')
-        foreach($i in 0..2){$ui[$n].Items[$i].Content=(L $g $e).Split(';')[$i]}
+    foreach($line in 'Filter|All types;User;Shared','Mode|Scheduled;Always on;Disable','Audience|External · All;External · Contacts;Internal only'){
+        $n,$e=$line.Split('|')
+        $labels=$e.Split(';')
+        foreach($i in 0..2){$ui[$n].Items[$i].Content=L $labels[$i]}
     }
     Refresh-List
 }
 function Guard([scriptblock]$action){
     try{& $action}catch{[void][Windows.MessageBox]::Show($window,$_.Exception.Message,'M365','OK','Warning')}
 }
-$ui.Lang.Add_Click({$script:de=!$script:de; Translate})
 $ui.Search.Add_TextChanged({Refresh-List})
 $ui.Filter.Add_SelectionChanged({Refresh-List})
 $ui.All.Add_Click({foreach($box in Visible-Boxes){if($box.Config){$selected[$box.Email]=$box}}; Refresh-List})
@@ -140,7 +139,7 @@ $ui.Clear.Add_Click({(Editor).Selection.ClearAllProperties()})
 $ui.Undo.Add_Click({(Editor).Undo()})
 $ui.Redo.Add_Click({(Editor).Redo()})
 function Set-Ink($hex){
-    if($hex -notmatch '^#?[0-9a-f]{6}$'){throw (L 'Bitte sechs Hex-Zeichen eingeben, z. B. #164D92.' 'Enter six hex digits, e.g. #164D92.')}
+    if($hex -notmatch '^#?[0-9a-f]{6}$'){throw (L 'Enter six hex digits, e.g. #164D92.')}
     $ui.Hex.Text='#'+$hex.TrimStart('#').ToUpperInvariant()
     $brush=[Windows.Media.BrushConverter]::new().ConvertFromString($ui.Hex.Text)
     $ui.Paint.Background=$brush
@@ -176,7 +175,7 @@ foreach($name in 'Size','Token'){
 }
 $ui.Link.Add_Click({Guard {
     $s=(Editor).Selection
-    if($s.IsEmpty){throw (L 'Text markieren' 'Select text')}
+    if($s.IsEmpty){throw (L 'Select text')}
     $url=[Microsoft.VisualBasic.Interaction]::InputBox('https://','Link')
     if(!$url){return}
     if($url -notmatch '^https?://' -or !([uri]$url).Host){throw 'HTTPS / HTTP'}
@@ -211,7 +210,7 @@ $ui.Load.Add_Click({Guard {
     }
 }})
 function New-Plan {
-    if(!$selected.Count){throw (L 'Postfach auswählen' 'Select a mailbox')}
+    if(!$selected.Count){throw (L 'Select a mailbox')}
     $cfg=@{AutoReplyState=@('Scheduled','Enabled','Disabled')[$ui.Mode.SelectedIndex]}
     $wallTimes=@{}
     if($cfg.AutoReplyState -eq 'Scheduled'){
@@ -220,13 +219,13 @@ function New-Plan {
         $wallTimes=$cfg.Clone()
         $cfg.StartTime=Convert-LocalTime $wallTimes.StartTime $ui.Zone.Tag
         $cfg.EndTime=Convert-LocalTime $wallTimes.EndTime $ui.Zone.Tag
-        if($cfg.EndTime -le $cfg.StartTime -or $cfg.EndTime -le (Get-Date)){throw (L 'Endzeit prüfen' 'Check end time')}
+        if($cfg.EndTime -le $cfg.StartTime -or $cfg.EndTime -le (Get-Date)){throw (L 'Check end time')}
     }
     if($cfg.AutoReplyState -ne 'Disabled'){
         $cfg.ExternalAudience=@('All','Known','None')[$ui.Audience.SelectedIndex]
         foreach($n in 'Internal','External'){
             if($n -eq 'External' -and $cfg.ExternalAudience -eq 'None'){continue}
-            if(!(RangeOf $ui[$n]).Text.Trim()){throw "$n / "+(L 'Text fehlt' 'Missing text')}
+            if(!(RangeOf $ui[$n]).Text.Trim()){throw "$n / "+(L 'Missing text')}
             $cfg[$n+'Message']=Convert-Reply $ui[$n].Document.Blocks
         }
     }
@@ -240,9 +239,8 @@ function New-Plan {
 }
 
 . "$PSScriptRoot/Actions.ps1"
-Translate
+. "$PSScriptRoot/Language.ps1"
+Initialize-Language
 if(!$Test){
-    $ui.Internal.AppendText((L "Wir sind ab {ReturnDate} wieder erreichbar.`nViele Grüße`n{DisplayName}" "We will be back on {ReturnDate}.`nBest regards`n{DisplayName}"))
-    $ui.External.AppendText((L "Vielen Dank für Ihre Nachricht.`nWir sind ab {ReturnDate} wieder für Sie da.`n`nFreundliche Grüße`n{DisplayName}" "Thank you for your message.`nWe will be back on {ReturnDate}.`n`nBest regards`n{DisplayName}"))
     try{[void]$window.ShowDialog()}finally{if($live){Exchange Close}; $worker.Dispose()}
 }

@@ -6,7 +6,7 @@
 </Window.Resources>
 <DockPanel Background="#EFF3F8">
 <Border DockPanel.Dock="Top" Background="#122E50" Padding="20,14">
-<DockPanel><StackPanel DockPanel.Dock="Right" Orientation="Horizontal"><Button Name="Lang" Content="DE / EN"/><Button Name="Connect" Content="Connect"/></StackPanel>
+<DockPanel><StackPanel DockPanel.Dock="Right" Orientation="Horizontal"><ComboBox Name="Lang" MinWidth="110" MaxWidth="155" AutomationProperties.Name="Language"/><Button Name="Connect" Content="Connect"/></StackPanel>
 <TextBlock Name="TitleText" FontSize="21" Foreground="White" FontWeight="SemiBold"/>
 <TextBlock Name="Account" Foreground="#FFD580" VerticalAlignment="Center" Margin="16,0" Text="DEMO · Offline" TextTrimming="CharacterEllipsis"/></DockPanel></Border>
 <DockPanel DockPanel.Dock="Bottom" Margin="18,0,18,14">

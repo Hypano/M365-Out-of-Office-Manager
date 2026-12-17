@@ -2,21 +2,21 @@
 $root=$PSScriptRoot
 $busy=$false
 function Confirm-Installation {
-    $message=L 'Für die Anmeldung fehlt das Modul ExchangeOnlineManagement. Jetzt aus der PowerShell Gallery für dein Windows-Konto installieren und anschließend anmelden?' 'ExchangeOnlineManagement is required to sign in. Install it from the PowerShell Gallery for your Windows account and continue to sign in?'
+    $message=L 'ExchangeOnlineManagement is required to sign in. Install it from the PowerShell Gallery for your Windows account and continue to sign in?'
     [Windows.MessageBox]::Show($window,$message,'Microsoft 365','YesNo','Question','No') -eq 'Yes'
 }
 function Ensure-Module {
     if(Get-Module -ListAvailable ExchangeOnlineManagement){return $true}
     if(!(Confirm-Installation)){return $false}
-    $ui.Status.Text=L 'ExchangeOnlineManagement wird installiert …' 'Installing ExchangeOnlineManagement …'
+    $ui.Status.Text=L 'Installing ExchangeOnlineManagement …'
     try{
         Exchange Install | Out-Null
         if(!(Get-Module -ListAvailable ExchangeOnlineManagement)){throw 'ExchangeOnlineManagement'}
     }catch{
-        $hint=L 'Installation fehlgeschlagen. Alternativ in PowerShell ausführen' 'Installation failed. Alternatively run in PowerShell'
+        $hint=L 'Installation failed. Alternatively run in PowerShell'
         throw "$hint`nInstall-Module ExchangeOnlineManagement -Scope CurrentUser`n`n$($_.Exception.GetBaseException().Message)"
     }
-    $ui.Status.Text=L 'Anmeldung …' 'Signing in …'
+    $ui.Status.Text=L 'Signing in …'
     return $true
 }
 function Exchange($operation,$row){
@@ -52,13 +52,13 @@ function Exchange($operation,$row){
         $job=$worker.BeginInvoke()
         while(!$job.IsCompleted){
             if($phase.SigningIn -and !$minimized){
-                $ui.Status.Text=L 'Microsoft-Anmeldung …' 'Microsoft sign-in …'
+                $ui.Status.Text=L 'Microsoft sign-in …'
                 $window.WindowState='Minimized'
                 $minimized=$true
             }elseif(!$phase.SigningIn -and $minimized){
                 $window.WindowState=$previousState
                 $minimized=$false
-                $ui.Status.Text=L 'Postfächer werden geladen …' 'Loading mailboxes …'
+                $ui.Status.Text=L 'Loading mailboxes …'
             }
             [Windows.Threading.Dispatcher]::CurrentDispatcher.Invoke([action]{},'Background')
             Start-Sleep -Milliseconds 30
@@ -72,7 +72,7 @@ function Exchange($operation,$row){
     }
 }
 $ui.Connect.Add_Click({Guard {
-    $ui.Status.Text=L 'Bitte warten …' 'Please wait …'
+    $ui.Status.Text=L 'Please wait …'
     $ui.Progress.IsIndeterminate=$true
     try{
         if($live){
@@ -141,7 +141,7 @@ function Show-ReplyPreview($panel,$plan){
     $reader.FontFamily='Calibri'
     $reader.FontSize=16
     $source=[Windows.Controls.CheckBox]::new()
-    $source.Content=L 'HTML anzeigen' 'Show HTML'
+    $source.Content=L 'Show HTML'
     $source.Margin='0,0,0,8'
     [Windows.Controls.DockPanel]::SetDock($source,'Top')
     [void]$panel.Children.Add($source)
@@ -160,10 +160,10 @@ function Update-ReplyPreview($selector){
         $existing=$selector.SelectedItem.Existing
         if($existing){
             $status=switch($c.AutoReplyState){
-                Disabled {L 'Deaktiviert' 'Disabled'}
-                Enabled {L 'Dauerhaft aktiv' 'Always on'}
+                Disabled {L 'Disabled'}
+                Enabled {L 'Always on'}
                 Scheduled {"{0:g} – {1:g}" -f $c.StartTime,$c.EndTime}
-                default {L 'Einstellungen nicht verfügbar' 'Settings unavailable'}
+                default {L 'Settings unavailable'}
             }
             if($c){$status+="  ·  $($ui.ExternalTab.Header): $($c.ExternalAudience)"}
             $box.Document.Blocks.Add([Windows.Documents.Paragraph]::new([Windows.Documents.Run]::new($status)))
@@ -209,7 +209,7 @@ $ui.Existing.Add_Click({Guard {
     $rows=@(foreach($item in $items | Sort-Object Email){
         [pscustomobject]@{Email=$item.Email; Next=$item.Config; Existing=$true}
     })
-    if(!$rows.Count){throw (L 'Keine Treffer' 'No matches')}
+    if(!$rows.Count){throw (L 'No matches')}
     Review $rows $true $false
 }})
 function Review($plan,$preview,$restore){
@@ -224,7 +224,7 @@ function Review($plan,$preview,$restore){
     $panel.Margin=16
     $dialog.Content=$panel
     $ok=[Windows.Controls.Button]::new()
-    $ok.Content=if($preview){L 'Schließen' 'Close'}elseif($live){L 'In Exchange ändern' 'Apply to Exchange'}else{L 'Simulieren' 'Simulate'}
+    $ok.Content=if($preview){L 'Close'}elseif($live){L 'Apply to Exchange'}else{L 'Simulate'}
     $ok.Padding='12,8'
     $ok.Add_Click({$dialog.DialogResult=$true})
     [Windows.Controls.DockPanel]::SetDock($ok,'Bottom')
@@ -236,7 +236,7 @@ function Review($plan,$preview,$restore){
     }
     $force=[Windows.Controls.CheckBox]::new()
     $force.Margin='0,10'
-    $force.Content=L 'Geschützte Einträge überschreiben (sonst überspringen)' 'Overwrite protected entries (otherwise skipped)'
+    $force.Content=L 'Overwrite protected entries (otherwise skipped)'
     if(!$preview){
         [Windows.Controls.DockPanel]::SetDock($force,'Bottom')
         [void]$panel.Children.Add($force)
@@ -248,7 +248,7 @@ function Review($plan,$preview,$restore){
     $view.Padding=12
     $view.Text=(@(foreach($row in $plan){
         $c=$row.Next
-        $warning=if($row.Changed){L '⚠ Zwischenzeitlich geändert' '⚠ Changed since backup'}elseif(Test-Protected $row.Before){L '⚠ Geschützt' '⚠ Protected'}
+        $warning=if($row.Changed){L '⚠ Changed since backup'}elseif(Test-Protected $row.Before){L '⚠ Protected'}
         $schedule=''
         if($c.AutoReplyState -eq 'Scheduled'){
             $zone=if($restore){[TimeZoneInfo]::Local}else{$ui.Zone.Tag}
@@ -290,7 +290,7 @@ function Apply-Plan($plan,$restore){
         $ui.Progress.Value++
     }
     Refresh-List
-    $ui.Status.Text="OK $($todo.Count-$errors.Count) · "+(L 'Übersprungen' 'Skipped')+" $($plan.Count-$todo.Count) · "+(L 'Fehler' 'Errors')+" $($errors.Count)"
+    $ui.Status.Text="OK $($todo.Count-$errors.Count) · "+(L 'Skipped')+" $($plan.Count-$todo.Count) · "+(L 'Errors')+" $($errors.Count)"
     if($errors){[void][Windows.MessageBox]::Show(($errors -join "`n"))}
     if($path){$snapshot | Export-Clixml -LiteralPath $path -Depth 8}
 }
@@ -359,7 +359,7 @@ function Format-StoredReply($html,$limit=12000){
         $length+=$v.Length
         if($cut){break}
     }
-    if(!$length){$view.Text=L 'Kein Text gespeichert' 'No saved text'}
+    if(!$length){$view.Text=L 'No saved text'}
     $view
 }
 function New-ReplyHint($item){
