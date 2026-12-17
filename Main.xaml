@@ -1,4 +1,4 @@
-﻿<Window xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" Title="M365 · Reply Manager" Width="1130" Height="760" MinWidth="790" MinHeight="540" Background="#EFF3F8" FontFamily="Segoe UI" FontSize="14" Foreground="#162C49" WindowStartupLocation="CenterScreen">
+﻿<Window xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" Title="M365 Out of Office Manager · 1.0.0" Width="1130" Height="760" MinWidth="790" MinHeight="540" Background="#EFF3F8" FontFamily="Segoe UI" FontSize="14" Foreground="#162C49" WindowStartupLocation="CenterScreen">
 <Window.Resources>
 <Style TargetType="Button"><Setter Property="Background" Value="#F3F6FB"/><Setter Property="BorderBrush" Value="#D6DFEA"/><Setter Property="Padding" Value="10,6"/><Setter Property="Margin" Value="2"/><Setter Property="Focusable" Value="True"/></Style>
 <Style TargetType="ComboBox"><Setter Property="Margin" Value="2"/><Setter Property="Padding" Value="7"/></Style>

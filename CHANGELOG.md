@@ -1,7 +1,14 @@
-﻿# Changelog
+# Changelog
+
+## 1.0.0
+
+First stable Windows release.
+
+- Manage scheduled, ongoing and disabled automatic replies for individual and shared Exchange Online mailboxes.
+- Review personalized rich text, protect existing schedules and restore local snapshots.
+- Start in an offline demo, switch between English and German and add translations through JSON files.
+- Includes a portable ZIP, SHA-256 checksum and Windows download instructions.
 
 ## 0.1.0-beta.1
 
-- Offline WPF demo with German and English controls, mailbox filters, schedules, rich text, templates and per-address review.
-- Local backup and restore, conflict checks and experimental Exchange Online adapter.
-- Portable Windows launcher, selectable time zones, formatted previews and JSON language packs with editable default replies.
+- Initial public preview with mailbox filters, scheduling, templates and the Exchange Online connection.
