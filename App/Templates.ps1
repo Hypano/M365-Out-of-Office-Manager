@@ -29,7 +29,12 @@ function Read-Template($path){
 }
 function Convert-TemplateHtml([string]$html){
     if($html.Length -gt 524288){throw (L 'Unsupported template HTML')}
-    $html=$html.Trim() -replace '(?i)<br\s*>','<br />' -replace '&nbsp;','&#160;' -replace '(?i)<(img|hr)\b([^<>]*?)(?<!/)>','<$1$2 />'
+    # Keep only the message body. Office exports commonly include non-XML meta tags.
+    $html=$html.Trim() -replace '(?is)^<!doctype\s+html\s*>\s*',''
+    if($html -match '(?is)^<html\b[^>]*>\s*(?:<head\b[^>]*>.*?</head>\s*)?<body\b[^>]*>(.*)</body>\s*</html>$'){
+        $html='<html><body>'+$Matches[1]+'</body></html>'
+    }
+    $html=$html -replace '(?i)<br\s*>','<br />' -replace '&nbsp;','&#160;' -replace '(?i)<(img|hr)\b([^<>]*?)(?<!/)>','<$1$2 />'
     if($html -notmatch '^<html>'){$html="<html><body>$html</body></html>"}
     $xml=[xml]::new()
     $xml.PreserveWhitespace=$true
@@ -37,7 +42,7 @@ function Convert-TemplateHtml([string]$html){
     $settings=[Xml.XmlReaderSettings]::new()
     $settings.DtdProcessing='Prohibit'
     $reader=[Xml.XmlReader]::Create([IO.StringReader]::new($html), $settings)
-    try{$xml.Load($reader)}finally{$reader.Dispose()}
+    try{$xml.Load($reader)}catch{throw (L 'Unsupported template HTML')}finally{$reader.Dispose()}
     $body=$xml.SelectSingleNode('/html/body')
     if(!$body -or $xml.SelectNodes('/html/*').Count -ne 1 -or $xml.SelectNodes('//*').Count -gt 5000){throw (L 'Unsupported template HTML')}
     $advanced=$false
@@ -261,6 +266,9 @@ function Manage-Template($action,$dir,$name){
     if($destination){$ui.Templates.SelectedItem=$ui.Templates.Items | Where-Object Tag -eq $destination}
     $ui.Status.Text=(L $action)+' · '+(Split-Path $dir -Leaf)
 }
+function Request-TemplateName($operation){
+    [Microsoft.VisualBasic.Interaction]::InputBox((L 'Template name'),(L $operation)).Trim()
+}
 $ui.Manage.Add_Click({
     $option=$ui.Templates.SelectedItem
     if(!$option){return}
@@ -276,7 +284,7 @@ $ui.Manage.Add_Click({
             Guard {
                 $name=$null
                 if($action -in 'Rename','Duplicate'){
-                    $name=[Microsoft.VisualBasic.Interaction]::InputBox((L 'Template name'),(L $action)).Trim()
+                    $name=Request-TemplateName $action
                     if(!$name){return}
                 }
                 if($action -eq 'Delete' -and [Windows.MessageBox]::Show($window,((L 'Move template to trash?')+"`n"+$path),(L 'Delete'),'YesNo','Question','No') -ne 'Yes'){return}
@@ -285,6 +293,7 @@ $ui.Manage.Add_Click({
         })
         [void]$menu.Items.Add($item)
     }
+    $ui.Manage.Tag=$menu
     $menu.PlacementTarget=$ui.Manage
     $menu.Placement='Bottom'
     $menu.IsOpen=$true

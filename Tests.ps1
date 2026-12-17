@@ -205,20 +205,19 @@ $zoneTimer.Start()
 Click-Control $ui.Zone
 Check ($ui.Zone.Tag.Id -eq 'UTC') 'Zone picker'
 Set-Zone ([TimeZoneInfo]::Local)
-$beforeDraft=(RangeOf $ui.External).Text
-$existingTimer=[Windows.Threading.DispatcherTimer]::new()
-$existingTimer.Interval=[timespan]::FromMilliseconds(150)
-$existingTimer.Add_Tick({
-    $existingTimer.Stop()
-    $modal=$window.OwnedWindows[0]
-    $controls=$modal.Content.Children
-    $controls[1].SelectedIndex=1
-    $script:storedText=(RangeOf $controls[3]).Text
-    Click-Control $controls[0]
-})
-$existingTimer.Start()
-Click-Control $ui.Existing
-Check ($storedText -match 'Demo' -and (RangeOf $ui.External).Text -eq $beforeDraft) 'View existing without replacing draft'
+Check ($ui.StateFilter.TranslatePoint([Windows.Point]::new(0,0),$window).Y -eq $ui.Filter.TranslatePoint([Windows.Point]::new(0,0),$window).Y) 'Filters aligned'
+$office=Convert-TemplateHtml '<html><head><meta charset="utf-8"></head><body>Hi<br>Team</body></html>'
+Check ($office.Html -eq '<html><body>Hi<br />Team</body></html>') 'Skip HTML metadata'
+& {
+    function Request-TemplateName($operation){'Menu copy'}
+    $ui.Templates.SelectedIndex=0
+    Click-Control $ui.Manage
+    $menu=$ui.Manage.Tag
+    $menu.Items[0].RaiseEvent([Windows.RoutedEventArgs]::new([Windows.Controls.MenuItem]::ClickEvent))
+    $menu.IsOpen=$false
+    Check ($ui.Templates.SelectedItem.Content -eq 'Menu copy') 'Duplicate via menu'
+    Check (Test-Path -LiteralPath (Join-Path $templateRoot 'Menu copy/external.html')) 'Copied file'
+}
 $hint=New-ReplyHint ([pscustomobject]@{Email='demo@example.com';Config=$p.Next})
 Check ($hint.Children[4].Inlines.FirstInline.FontWeight -eq 'Bold') 'Tooltip bold'
 Check ($hint.Children[4].Inlines.FirstInline.Foreground.Color.ToString() -eq '#FFDC143C') 'Tooltip color'

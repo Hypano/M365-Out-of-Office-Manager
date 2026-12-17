@@ -133,7 +133,6 @@ function Translate {
     $ui.StateFilter.Items.Clear()
     foreach($key in $states){[void]$ui.StateFilter.Items.Add((L $key))}
     $ui.StateFilter.SelectedIndex=$idx
-    $ui.Existing.Content=L 'Existing replies'
     $ui.Folder.ToolTip=L 'Open personal templates'
     Update-Templates
     $ui.Zone.ToolTip=L 'Choose time zone'
@@ -157,8 +156,8 @@ function Translate {
     }
     Refresh-List
 }
-function Guard([scriptblock]$action){
-    try{& $action}catch{[void][Windows.MessageBox]::Show($window,$_.Exception.Message,'M365','OK','Warning')}
+function Guard([scriptblock]$operationBlock){
+    try{& $operationBlock}catch{[void][Windows.MessageBox]::Show($window,$_.Exception.Message,'M365','OK','Warning')}
 }
 $ui.Search.Add_TextChanged({Refresh-List})
 $ui.StateFilter.Add_SelectionChanged({Refresh-List})

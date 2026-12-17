@@ -231,21 +231,9 @@ function Update-ReplyPreview($selector){
         $box=$selector.Tag
         $c=$selector.SelectedItem.Next
         $box.Document.Blocks.Clear()
-        $existing=$selector.SelectedItem.Existing
-        if($existing){
-            $status=switch($c.AutoReplyState){
-                Disabled {L 'Disabled'}
-                Enabled {L 'Always on'}
-                Scheduled {"{0:g} – {1:g}" -f $c.StartTime,$c.EndTime}
-                default {L 'Settings unavailable'}
-            }
-            if($c){$status+="  ·  $($ui.ExternalTab.Header): $($c.ExternalAudience)"}
-            $box.Document.Blocks.Add([Windows.Documents.Paragraph]::new([Windows.Documents.Run]::new($status)))
-            if(!$c){return}
-        }
         foreach($n in 'External','Internal'){
             $html=$c[$n+'Message']
-            if(!$html -and !$existing){continue}
+            if(!$html){continue}
             $heading=[Windows.Documents.Paragraph]::new([Windows.Documents.Run]::new($ui[$n+'Tab'].Header))
             $heading.FontWeight='Bold'
             $heading.Foreground='SteelBlue'
@@ -255,17 +243,6 @@ function Update-ReplyPreview($selector){
                 $code.FontFamily='Consolas'
                 $code.FontSize=13
                 $box.Document.Blocks.Add($code)
-                continue
-            }
-            if($existing){
-                $text=Format-StoredReply $html
-                $paragraph=[Windows.Documents.Paragraph]::new()
-                while($text.Inlines.Count){
-                    $run=$text.Inlines.FirstInline
-                    $text.Inlines.Remove($run)
-                    $paragraph.Inlines.Add($run)
-                }
-                $box.Document.Blocks.Add($paragraph)
                 continue
             }
             $doc=[Xml.XmlDocument]::new()
@@ -278,20 +255,11 @@ function Update-ReplyPreview($selector){
         }
         $box.ScrollToHome()
 }
-$ui.Existing.Add_Click({Guard {
-    $items=if($selected.Count){$selected.Values}else{Visible-Boxes}
-    $rows=@(foreach($item in $items | Sort-Object Email){
-        [pscustomobject]@{Email=$item.Email; Next=$item.Config; Existing=$true}
-    })
-    if(!$rows.Count){throw (L 'No matches')}
-    Review $rows $true $false
-}})
 function Review($plan,$preview,$restore){
     $dialog=[Windows.Window]::new()
     $dialog.Owner=$window
     $dialog.WindowStartupLocation='CenterOwner'
     $dialog.Title=$ui.Account.Text+' · '+$(if($restore){$ui.Restore.Content}else{$ui.Preview.Content})
-    if($plan[0].Existing){$dialog.Title=$ui.Account.Text+' · '+$ui.Existing.Content}
     $dialog.Width=680
     $dialog.Height=510
     $panel=[Windows.Controls.DockPanel]::new()
@@ -303,7 +271,7 @@ function Review($plan,$preview,$restore){
     $ok.Add_Click({$dialog.DialogResult=$true})
     [Windows.Controls.DockPanel]::SetDock($ok,'Bottom')
     [void]$panel.Children.Add($ok)
-    if($preview -and ($plan[0].Existing -or $plan[0].Next.AutoReplyState -ne 'Disabled')){
+    if($preview -and $plan[0].Next.AutoReplyState -ne 'Disabled'){
         Show-ReplyPreview $panel $plan
         [void]$dialog.ShowDialog()
         return
