@@ -4,7 +4,9 @@
 
 - Start the portable application directly with Start.cmd and Windows PowerShell 5.1, without a countdown or automatic minimization. The package excludes development files.
 - Load mailbox details in the background and filter by reply status.
-- Edit HTML, preserve advanced layouts, manage personal templates in Templates_own and choose language-specific defaults.
+- Import HTML signatures with inline styles and HTTPS images. Preview personalized drafts without fetching external images.
+- Select templates to load both messages immediately. Duplicate, rename and organize personal templates in `Templates_own`, with a separate default for each language.
+- Add `{Domain}` and `{FullDomain}` and six built-in templates. The new HTML format replaces the old `.reply` files.
 
 ## 1.0.1
 

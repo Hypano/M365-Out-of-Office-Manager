@@ -2,9 +2,15 @@
 
 Set automatic replies for one mailbox, a team or an entire office in Microsoft 365. Schedule a company holiday, personalize each message and protect existing replies across Exchange Online user and shared mailboxes.
 
-[**Download for Windows**](https://github.com/Hypano/M365-Out-of-Office-Manager/releases/latest) · [Changelog](CHANGELOG.md) · [Language files](Languages)
+[**Download 1.1.0 for Windows**](https://github.com/Hypano/M365-Out-of-Office-Manager/releases/download/v1.1.0/M365-OOF-1.1.0-PowerShell.zip) · [SHA-256](https://github.com/Hypano/M365-Out-of-Office-Manager/releases/download/v1.1.0/M365-OOF-1.1.0-PowerShell.zip.sha256) · [Changelog](CHANGELOG.md) · [Language files](Languages)
 
 ![English offline demo showing a shared draft for three fictional mailboxes](demo.png)
+
+## What’s new in 1.1.0
+
+- Import [HTML replies and signatures](#html-mode) with personalized text, tables and linked logos.
+- Start from one of six English and German examples or save your own [templates](#templates-and-backups).
+- Filter mailboxes by reply status and work on your draft while Exchange settings load.
 
 ## Install and start
 
@@ -13,6 +19,10 @@ Set automatic replies for one mailbox, a team or an entire office in Microsoft 3
 3. If Windows marked the scripts as downloads, review the list and press Y and Enter to unblock only the listed files or N to exit. The launcher checks the app scripts and XAML against the hashes embedded at build time. This does not authenticate the launcher itself.
 
 The app opens immediately after setup. The Windows PowerShell 5.1 terminal stays open behind it. You can minimize it at any time. When launched by double-click, it closes when you exit the app. RemoteSigned applies to that process only. Group Policy still applies. The offline demo starts with ten fictional mailboxes and requires no Microsoft account, network access or local administrator privileges.
+
+### Updating from an earlier version
+
+Extract the new ZIP to a fresh folder. Keep your old folder until you have checked your templates and backups. If you have personal HTML template folders, copy them into `Templates_own`. Each folder needs both `external.html` and `internal.html`. Older `.reply` files cannot be imported directly.
 
 ## Connect to Exchange Online
 
@@ -49,7 +59,13 @@ Open **…** beside the template list to duplicate and open a saved template, ch
 
 ### HTML mode
 
-Click **HTML** on the active tab to import a .html file or edit markup. Use a simple fragment or an html/body document with quoted attributes. The importer skips document metadata, retains supported body styles and accepts standard br, hr and img tags without a closing slash. Inline styles include display, alignment-baseline, white-space and min/max dimensions. External images stay offline in the preview. Recipients can see the full image URL, including any query parameters. Scripts, active content, external stylesheets and arbitrary web pages are unsupported. Tables, inline email styles, mailto links and public HTTPS images are supported in source mode. For example:
+1. Open **External** or **Internal**, then click **HTML → Import HTML** and select a UTF-8 `.html` file.
+2. Check the source, insert placeholders and click **Use HTML**. Repeat for the other tab if needed.
+3. Select a mailbox and click **Preview** to check the resolved text. Choose **Save template** to keep both replies.
+
+The importer accepts fragments and complete HTML documents with quoted attributes. It skips head metadata, preserves supported body styles and accepts standard `br`, `hr` and `img` tags. Tables, inline email styles, mail and phone links and public HTTPS images are supported. Scripts, active content and external stylesheets are unsupported.
+
+Use a public logo URL without credentials or access tokens. Recipients can read the entire URL in the message source. Here is a compact signature you can adapt.
 
 ```html
 <table role="presentation"><tr>
@@ -64,7 +80,7 @@ The offline preview simplifies layouts and displays image placeholders without c
 
 For a rollback, enable the backup option before applying changes. **Restore** reviews the addresses in the `.oof` snapshot for the same account and flags later changes.
 
-Template files and snapshots can contain personal data and are **unencrypted**. Store them in a protected folder outside the app directory. Open only files you trust.
+Template files and snapshots can contain personal data and are **unencrypted**. Keep the application folder private and store backup copies separately. Open only files you trust.
 
 ## Languages
 
