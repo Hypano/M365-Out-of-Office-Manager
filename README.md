@@ -8,11 +8,11 @@ Set automatic replies for one mailbox, a team or an entire office in Microsoft 3
 
 ## Install and start
 
-1. Download **M365-OOF-1.1.0.zip** and its SHA-256 checksum. Compare the checksum with the output of `Get-FileHash .\M365-OOF-1.1.0.zip -Algorithm SHA256`.
-2. Extract all files into a private, writable folder. Open **M365-OOF.exe**. The Windows launcher is unsigned. Use only a verified package from a trusted source and follow your organization’s policies.
-3. If Windows marked the scripts as downloads, review the list and choose Yes to unblock only the listed files or No to exit. The launcher checks the app scripts and XAML against the hashes embedded at build time. This does not authenticate the launcher itself.
+1. Download **M365-OOF-1.1.0-PowerShell.zip** and its SHA-256 checksum. Compare the checksum with the output of `Get-FileHash .\M365-OOF-1.1.0-PowerShell.zip -Algorithm SHA256`.
+2. Extract all files into a private, writable folder. Double-click **Start.cmd**. The scripts are unsigned. Use only a verified package from a trusted source and follow your organization’s policies.
+3. If Windows marked the scripts as downloads, review the list and press Y and Enter to unblock only the listed files or N to exit. The launcher checks the app scripts and XAML against the hashes embedded at build time. This does not authenticate the launcher itself.
 
-Windows PowerShell 5.1 runs without a terminal window. RemoteSigned applies to that process only. Group Policy still applies. The offline demo starts with ten fictional mailboxes and requires no Microsoft account, network access or local administrator privileges.
+The app opens immediately after setup. The Windows PowerShell 5.1 terminal stays open behind it. You can minimize it at any time. When launched by double-click, it closes when you exit the app. RemoteSigned applies to that process only. Group Policy still applies. The offline demo starts with ten fictional mailboxes and requires no Microsoft account, network access or local administrator privileges.
 
 ## Connect to Exchange Online
 
@@ -43,7 +43,7 @@ The app checks each mailbox again before writing. If a configuration changed or 
 
 Choose a starred starter template or a personal template and click **Load template**. English and German examples cover absence, vacation and office closures. The signature uses `{DisplayName}` followed by `{Domain}`. For `alex@team.example.com`, `{Domain}` returns `team.example` (only the final suffix is removed) and `{FullDomain}` returns `team.example.com`.
 
-**Save template** creates a folder inside `Templates_own` next to the executable. Click the folder icon to open it. Copy this directory when updating. Each template contains UTF-8 files named `external.html` and `internal.html`.
+**Save template** creates a folder inside `Templates_own` next to Start.cmd. Click the folder icon to open it. Copy this directory when updating. Each template contains UTF-8 files named `external.html` and `internal.html`.
 
 Open **…** beside the template list to duplicate a template, choose or reset a startup template for the current language, rename a personal template or move it to `Templates_own/.trash`. Restore a deleted template by moving its folder back and restarting. Built-in templates can be duplicated but cannot be renamed or removed in the app.
 
@@ -76,6 +76,6 @@ The app tries the Windows UI culture, its two-letter language, English and final
 
 ## Development
 
-Use Start.cmd from a checkout. Run `pwsh -File .\Build\Package.ps1` on Windows with the .NET Framework 4 compiler to create the portable ZIP and checksum in dist. Only packaged runtime files and bundled templates are included.
+Use Start.cmd from a checkout. Run `pwsh -File .\Build\Package.ps1` on Windows to create the portable ZIP and checksum in dist. Only packaged runtime files and bundled templates are included.
 
 Run `powershell.exe -NoProfile -STA -File .\Tests.ps1` from the source directory. The checks open WPF windows briefly and use fictional data and simulated Exchange commands.

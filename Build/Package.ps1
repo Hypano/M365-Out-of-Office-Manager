@@ -23,12 +23,14 @@ foreach($lang in 'de','en'){
         }
     }
 }
-$hashes=Get-ChildItem "$package/App" -File | ForEach-Object {"$((Get-FileHash -LiteralPath $_.FullName).Hash) $($_.Name)"}
-$hashes | Set-Content "$stage\manifest.txt" -Encoding ascii
-$exe=Join-Path $package 'M365-OOF.exe'
-& "$env:windir\Microsoft.NET\Framework64\v4.0.30319\csc.exe" /nologo /target:winexe /optimize+ "/out:$exe" "/resource:$stage\manifest.txt,files" /reference:System.Windows.Forms.dll "$PSScriptRoot\Launcher.cs"
-if($LASTEXITCODE){throw 'Launcher build failed'}
-$zip=Join-Path $Output 'M365-OOF-1.1.0.zip'
+$launcher=Get-Content "$root/Start.cmd" -Raw
+foreach($file in Get-ChildItem "$package/App" -File){
+    $pattern="(?<prefix>'"+[regex]::Escape($file.Name)+"'=')[A-F0-9]{64}"
+    if($launcher -notmatch $pattern){throw "Missing checksum entry for $($file.Name)"}
+    $launcher=$launcher -replace $pattern,('${prefix}'+(Get-FileHash -LiteralPath $file.FullName).Hash)
+}
+($launcher.TrimEnd() -replace '\r?\n',"`r`n") | Set-Content "$package/Start.cmd" -Encoding ascii
+$zip=Join-Path $Output 'M365-OOF-1.1.0-PowerShell.zip'
 Compress-Archive -LiteralPath $package -DestinationPath $zip -Force
 "$((Get-FileHash $zip).Hash.ToLowerInvariant())  $(Split-Path $zip -Leaf)" | Set-Content "$zip.sha256" -Encoding ascii
 $package

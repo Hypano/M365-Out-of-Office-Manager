@@ -2,7 +2,7 @@
 
 ## 1.1.0
 
-- Start the portable application without a console window. The package excludes development files.
+- Start the portable application directly with Start.cmd and Windows PowerShell 5.1, without a countdown or automatic minimization. The package excludes development files.
 - Load mailbox details in the background and filter by reply status.
 - Edit HTML, preserve advanced layouts, manage personal templates in Templates_own and choose language-specific defaults.
 
