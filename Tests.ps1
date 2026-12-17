@@ -13,6 +13,7 @@ foreach($width in 800,1130){
     $window.Arrange([Windows.Rect]::new(0,0,$width,650))
     $window.UpdateLayout()
 }
+Check ($window.Height -le [Windows.SystemParameters]::WorkArea.Height) 'Fit available height'
 Check ((Editor) -eq $ui.External) 'External tab on startup'
 Check ($ui.Tabs.SelectedIndex -eq 0) 'External first'
 $ui.Tabs.SelectedIndex=1
@@ -128,6 +129,15 @@ $previewPara=[Windows.Documents.Paragraph]::new()
 Add-PreviewNodes $previewPara ([xml]$html).html.body
 Check (([Windows.Documents.TextRange]::new($previewPara.ContentStart,$previewPara.ContentEnd).Text -replace '\r','') -eq "A`nB`nC`n`nD") 'Preview breaks'
 $window.Show()
+foreach($size in @(@(790,540),@(920,660),@(1130,810))){
+    $window.Width=$size[0]
+    $window.Height=$size[1]
+    $window.UpdateLayout()
+    foreach($ctrl in $ui.Backup,$ui.Restore){
+        $corner=$ctrl.TranslatePoint([Windows.Point]::new($ctrl.ActualWidth,$ctrl.ActualHeight),$window.Content)
+        Check ($ctrl.ActualHeight -gt 0 -and $corner.Y -le $window.Content.ActualHeight -and $corner.X -le $window.Content.ActualWidth) 'Backup controls fit'
+    }
+}
 $window.UpdateLayout()
 $ui.Tabs.SelectedIndex=0
 $ui.External.AppendText("`nSecond`n`nFourth")

@@ -4,6 +4,11 @@ Add-Type -AssemblyName PresentationFramework,Microsoft.VisualBasic
 . "$PSScriptRoot/Core.ps1"
 [xml]$xml=Get-Content "$PSScriptRoot/Main.xaml" -Raw
 $window=[Windows.Markup.XamlReader]::Load([Xml.XmlNodeReader]::new($xml))
+$work=[Windows.SystemParameters]::WorkArea
+$window.MinHeight=[Math]::Min($window.MinHeight,$work.Height)
+$window.MinWidth=[Math]::Min($window.MinWidth,$work.Width)
+$window.Height=[Math]::Min($window.Height,$work.Height)
+$window.Width=[Math]::Min($window.Width,$work.Width)
 $ui=@{}
 foreach($node in $xml.SelectNodes('//*[@Name]')){$ui[$node.Name]=$window.FindName($node.Name)}
 
@@ -190,8 +195,10 @@ function Pick($save,$ext){
     if($dialog.ShowDialog($window)){$dialog.FileName}
 }
 function RangeOf($ed){[Windows.Documents.TextRange]::new($ed.Document.ContentStart,$ed.Document.ContentEnd)}
-$templateRoot=Join-Path ([Environment]::GetFolderPath('LocalApplicationData')) 'M365-OOF\Templates'
-if($Test){$templateRoot=Join-Path $env:TEMP ('OOF-'+[guid]::NewGuid())}
+$templateRoot=Join-Path $PSScriptRoot 'own_templates'
+if($Test){
+    $templateRoot=Join-Path $env:TEMP ('OOF-'+[guid]::NewGuid())
+}
 function Update-Templates {
     $old=$ui.Templates.SelectedItem.Tag
     $ui.Templates.Items.Clear()
@@ -204,6 +211,7 @@ function Update-Templates {
             $entry=[Windows.Controls.ComboBoxItem]::new()
             $entry.Tag=$folder.FullName
             $entry.Content=if($base -eq $defaults){"★ $($folder.Name)"}else{$folder.Name}
+            $entry.ToolTip=$folder.FullName
             [void]$ui.Templates.Items.Add($entry)
             if($entry.Tag -eq $old){$ui.Templates.SelectedItem=$entry}
         }

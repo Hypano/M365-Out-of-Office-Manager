@@ -1,4 +1,4 @@
-﻿<Window xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" Title="M365 Out of Office Manager · 1.0.1" Width="1130" Height="760" MinWidth="790" MinHeight="540" Background="#EFF3F8" FontFamily="Segoe UI" FontSize="14" Foreground="#162C49" WindowStartupLocation="CenterScreen">
+﻿<Window xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" Title="M365 Out of Office Manager · 1.0.1" Width="1130" Height="850" MinWidth="790" MinHeight="540" Background="#EFF3F8" FontFamily="Segoe UI" FontSize="14" Foreground="#162C49" WindowStartupLocation="CenterScreen">
 <Window.Resources>
 <Style TargetType="Button"><Setter Property="Background" Value="#F3F6FB"/><Setter Property="BorderBrush" Value="#D6DFEA"/><Setter Property="Padding" Value="10,6"/><Setter Property="Margin" Value="2"/><Setter Property="Focusable" Value="True"/></Style>
 <Style TargetType="ComboBox"><Setter Property="Margin" Value="2"/><Setter Property="Padding" Value="7"/></Style>
@@ -22,6 +22,8 @@
 <TextBlock DockPanel.Dock="Bottom" Name="Count" FontWeight="SemiBold" Margin="4,10"/>
 <ScrollViewer VerticalScrollBarVisibility="Auto"><StackPanel Name="Rows"/></ScrollViewer></DockPanel></Border>
 <Border Background="White" CornerRadius="10" Margin="0,16,16,16" Padding="18">
+<DockPanel>
+<WrapPanel DockPanel.Dock="Bottom" Margin="0,6,0,0"><CheckBox Name="Backup" VerticalAlignment="Center" Margin="5"/><Button Name="Restore" Content="Restore"/></WrapPanel>
 <ScrollViewer VerticalScrollBarVisibility="Auto"><StackPanel Name="Form">
 <TextBlock Name="Period" Style="{StaticResource Heading}"/>
 <WrapPanel><ComboBox Name="Mode" SelectedIndex="0"><ComboBoxItem Content="Scheduled"/><ComboBoxItem Content="Enabled"/><ComboBoxItem Content="Disabled"/></ComboBox><ComboBox Name="Audience" SelectedIndex="0"><ComboBoxItem Content="All"/><ComboBoxItem Content="Known"/><ComboBoxItem Content="None"/></ComboBox></WrapPanel>
@@ -40,6 +42,6 @@
 </Thumb>
 <WrapPanel><ComboBox Name="Token" SelectedIndex="0"><ComboBoxItem Content="{}{}"/><ComboBoxItem Content="FirstName"/><ComboBoxItem Content="LastName"/><ComboBoxItem Content="DisplayName"/><ComboBoxItem Content="Email"/><ComboBoxItem Content="Domain"/><ComboBoxItem Content="FullDomain"/><ComboBoxItem Content="StartDate"/><ComboBoxItem Content="EndDate"/><ComboBoxItem Content="ReturnDate"/></ComboBox><ComboBox Name="Templates" Width="175" AutomationProperties.Name="Templates"/><Button Name="Load" Content="Load"/><Button Name="Save" Content="Save"/><Button Name="Folder" Content="📂"/></WrapPanel>
 </StackPanel>
-<WrapPanel><CheckBox Name="Backup" VerticalAlignment="Center" Margin="5"/><Button Name="Restore" Content="Restore"/></WrapPanel>
-</StackPanel></ScrollViewer></Border>
+
+</StackPanel></ScrollViewer></DockPanel></Border>
 </DockPanel></Window>
