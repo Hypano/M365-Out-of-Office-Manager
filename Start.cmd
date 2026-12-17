@@ -2,7 +2,6 @@
 setlocal EnableExtensions DisableDelayedExpansion
 set "ps=%SystemRoot%\System32\WindowsPowerShell\v1.0\powershell.exe"
 set "OOF_ROOT=%~dp0"
-if /i "%~1"=="--minimized" goto launch
 if not exist "%~dp0Start.ps1" goto incomplete
 echo Checking M365 Out of Office Manager files...
 "%ps%" -NoProfile -NoLogo -Command ^
@@ -33,16 +32,9 @@ if errorlevel 3 goto failed
 if errorlevel 2 exit /b 2
 if errorlevel 1 goto failed
 if /i "%~1"=="--setup-only" exit /b 0
-echo Starting the M365 Out of Office Manager PowerShell GUI...
-start "M365 Out of Office Manager" /min "%ComSpec%" /d /c ""%~f0" --minimized"
-exit /b
-
-:launch
-echo Starting the M365 Out of Office Manager PowerShell GUI...
+echo Starting M365 Out of Office Manager...
 echo Keep this window open while the application is running.
-set "ps=%SystemRoot%\System32\WindowsPowerShell\v1.0\powershell.exe"
-if not exist "%~dp0Start.ps1" goto incomplete
-"%ps%" -NoLogo -NoProfile -STA -ExecutionPolicy RemoteSigned -File "%~dp0Start.ps1"
+"%ps%" -NoLogo -NoProfile -STA -WindowStyle Minimized -ExecutionPolicy RemoteSigned -File "%~dp0Start.ps1"
 if not errorlevel 1 exit /b 0
 echo.
 echo Start fehlgeschlagen. Bitte die Meldung oben pruefen.
