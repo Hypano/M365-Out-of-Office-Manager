@@ -33,14 +33,14 @@ function Convert-Inlines($items){
     $s=''
     foreach($item in $items){
         if($item -is [Windows.Documents.Run]){
-            $v=[Net.WebUtility]::HtmlEncode($item.Text)
+            $v=[Net.WebUtility]::HtmlEncode($item.Text) -replace '\r\n?|\n|\u2028|\u2029','<br />'
             $color=$item.Foreground.Color.ToString().Substring(3)
             $size=[math]::Round($item.FontSize*.75)
             if($item.FontWeight.ToOpenTypeWeight() -ge 600){$v="<strong>$v</strong>"}
             if($item.FontStyle -eq 'Italic'){$v="<em>$v</em>"}
             if($item.TextDecorations.Count){$v="<u>$v</u>"}
             $s+="<span style='color:#$color;font-size:${size}pt'>$v</span>"
-        }elseif($item -is [Windows.Documents.LineBreak]){$s+='<br>'}
+        }elseif($item -is [Windows.Documents.LineBreak]){$s+='<br />'}
         elseif($item -is [Windows.Documents.Span]){
             $v=Convert-Inlines $item.Inlines
             if($item -is [Windows.Documents.Hyperlink] -and $item.NavigateUri.AbsoluteUri -match '^https?://'){
@@ -52,17 +52,17 @@ function Convert-Inlines($items){
     }
     $s
 }
-function Convert-Reply($blocks){
-    $s=''
+function Convert-Paragraphs($blocks){
     foreach($block in $blocks){
         if($block -is [Windows.Documents.Paragraph]){
-            $v=Convert-Inlines $block.Inlines
-            if(!$v){$v='<br>'}
-            $s+="<p style='margin:0'>$v</p>"
-        }elseif($block -is [Windows.Documents.Section]){$s+=Convert-Reply $block.Blocks}
+            Convert-Inlines $block.Inlines
+        }elseif($block -is [Windows.Documents.Section]){Convert-Paragraphs $block.Blocks}
         else{throw 'Unsupported layout / Ctrl+Shift+V'}
     }
-    $s
+}
+function Convert-Reply($blocks){
+    $body=@(Convert-Paragraphs $blocks) -join '<br />'
+    "<html><body>$body</body></html>"
 }
 function Get-Fingerprint($c){
     @('AutoReplyState','InternalMessage','ExternalMessage','ExternalAudience','StartTime','EndTime').ForEach({[string]$c.$_}) -join [char]0

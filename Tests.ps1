@@ -43,7 +43,9 @@ $ui.Internal.AppendText('{DisplayName} {ReturnDate}')
 $ui.Internal.SelectAll()
 Click-Control $ui.Bold
 $ui.Size.SelectedIndex=4
-$ui.Color.SelectedIndex=2
+$ui.Hex.Text='#dc143c'
+Click-Control $ui.Paint
+Expect-Failure {Set-Ink 'ZZZZZZ'}
 $p=New-Plan
 $p.Next.InternalMessage
 Check ($p.Next.InternalMessage -match '<strong>Support' -and $p.Next.InternalMessage -match 'DC143C' -and $p.Next.InternalMessage -match '14pt') 'HTML'
@@ -57,6 +59,27 @@ $ui.Filter.SelectedIndex=0
 Click-Control $ui.All
 $plan=@(New-Plan)
 Check ($plan.Count -eq 10) 'All'
+$sample=[Windows.Documents.FlowDocument]::new()
+$para=[Windows.Documents.Paragraph]::new([Windows.Documents.Run]::new("A`r`nB"))
+$para.Inlines.Add([Windows.Documents.LineBreak]::new())
+$para.Inlines.Add([Windows.Documents.Run]::new('C'))
+$sample.Blocks.Add($para)
+$sample.Blocks.Add([Windows.Documents.Paragraph]::new())
+$sample.Blocks.Add([Windows.Documents.Paragraph]::new([Windows.Documents.Run]::new('D')))
+$html=Convert-Reply $sample.Blocks
+Check ($html.StartsWith('<html><body>') -and ([regex]::Matches($html,'<br />')).Count -eq 4) 'Newlines'
+$panel=[Windows.Controls.DockPanel]::new()
+Show-ReplyPreview $panel $plan
+$reader=$panel.Children[2]
+Check ($reader.Document.Blocks.LastBlock.Inlines.FirstInline.Foreground.Color.ToString() -eq '#FFDC143C') 'Preview ink'
+$panel.Children[0].SelectedIndex=1
+Check ((RangeOf $reader).Text.Contains(($data | Where-Object Email -eq $plan[1].Email).DisplayName)) 'Preview switch'
+$panel.Children[1].IsChecked=$true
+Click-Control $panel.Children[1]
+Check ((RangeOf $reader).Text.Contains($plan[1].Next.InternalMessage)) 'HTML source'
+$previewPara=[Windows.Documents.Paragraph]::new()
+Add-PreviewNodes $previewPara ([xml]$html).html.body
+Check (([Windows.Documents.TextRange]::new($previewPara.ContentStart,$previewPara.ContentEnd).Text -replace '\r','') -eq "A`nB`nC`n`nD") 'Preview breaks'
 $window.Show()
 $timer=[Windows.Threading.DispatcherTimer]::new()
 $timer.Interval=[timespan]::FromMilliseconds(150)

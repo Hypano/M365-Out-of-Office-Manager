@@ -17,7 +17,10 @@ $ui.Bold.FontWeight='Bold'
 $ui.Italic.FontStyle='Italic'
 function L($g,$e){if($script:de){$g}else{$e}}
 function Editor {$ui.Tabs.SelectedItem.Content}
-function Update-Count {$ui.Count.Text="$($selected.Count) / $($data.Count) "+(L 'ausgewählt' 'selected')}
+function Update-Count {
+    $ui.Responses.Text=L 'Automatische Antwort' 'Automatic reply'
+    if($selected.Count -gt 1){$ui.Responses.Text=L "Gemeinsamer Entwurf · $($selected.Count) Postfächer" "Shared draft · $($selected.Count) mailboxes"}
+    $ui.Count.Text="$($selected.Count) / $($data.Count) "+(L 'ausgewählt' 'selected')}
 function Visible-Boxes {
     $q=$ui.Search.Text
     $data | Where-Object {(!$ui.Filter.SelectedIndex -or $_.Type -eq $ui.Filter.SelectedIndex) -and "$($_.DisplayName) $($_.Email)" -match [regex]::Escape($q)}
@@ -49,6 +52,8 @@ function Refresh-List {
 }
 function Plain($html){[Net.WebUtility]::HtmlDecode(($html -replace '(?i)<br[^>]*>|</p>',"`n" -replace '<[^>]*>',''))}
 function Translate {
+    $ui.Palette.Content=L 'Farbe …' 'Color …'
+    $ui.Paint.ToolTip=L 'Hex-Farbe anwenden' 'Apply hex color'
     $ui.TitleText.Text=L 'Abwesenheitsmanager' 'Automatic replies'
     $ui.FindLabel.Text=$ui.Search.ToolTip=L 'Name oder E-Mail suchen' 'Find name or email'
     $ui.Backup.ToolTip=L 'Unverschlüsselte .oof-Datei zur späteren Wiederherstellung' 'Unencrypted .oof file for later restore'
@@ -86,13 +91,34 @@ foreach($name in 'Bold','Italic','Underline'){
 $ui.Clear.Add_Click({(Editor).Selection.ClearAllProperties()})
 $ui.Undo.Add_Click({(Editor).Undo()})
 $ui.Redo.Add_Click({(Editor).Redo()})
-foreach($name in 'Color','Size','Token'){
+function Set-Ink($hex){
+    if($hex -notmatch '^#?[0-9a-f]{6}$'){throw (L 'Bitte sechs Hex-Zeichen eingeben, z. B. #164D92.' 'Enter six hex digits, e.g. #164D92.')}
+    $ui.Hex.Text='#'+$hex.TrimStart('#').ToUpperInvariant()
+    $brush=[Windows.Media.BrushConverter]::new().ConvertFromString($ui.Hex.Text)
+    $ui.Paint.Background=$brush
+    $rgb=$brush.Color
+    $ui.Paint.Foreground=if((299*$rgb.R+587*$rgb.G+114*$rgb.B) -gt 140000){'Black'}else{'White'}
+    $ed=Editor
+    $ed.Selection.ApplyPropertyValue([Windows.Documents.TextElement]::ForegroundProperty,$brush)
+    [void]$ed.Focus()
+}
+$ui.Paint.Add_Click({Guard {Set-Ink $ui.Hex.Text}})
+$ui.Hex.Add_KeyDown({if($_.Key -eq 'Enter'){$_.Handled=$true; Guard {Set-Ink $ui.Hex.Text}}})
+$ui.Palette.Add_Click({Guard {
+    Add-Type -AssemblyName System.Windows.Forms
+    $picker=[Windows.Forms.ColorDialog]::new()
+    try{
+        $picker.FullOpen=$true
+        $picker.Color=[Drawing.ColorTranslator]::FromHtml($ui.Paint.Background.Color.ToString().Remove(1,2))
+        if($picker.ShowDialog() -eq 'OK'){Set-Ink ($picker.Color.ToArgb().ToString('X8').Substring(2))}
+    }finally{$picker.Dispose()}
+}})
+foreach($name in 'Size','Token'){
     $ui[$name].Add_SelectionChanged({
         if($this.SelectedIndex -lt 1){return}
         $v=$this.SelectedItem.Content
         $ed=Editor
         switch($this.Name){
-            Color {$ed.Selection.ApplyPropertyValue([Windows.Documents.TextElement]::ForegroundProperty,[Windows.Media.BrushConverter]::new().ConvertFromString($v))}
             Size {$ed.Selection.ApplyPropertyValue([Windows.Documents.TextElement]::FontSizeProperty,([double]$v*4/3))}
             Token {$ed.Selection.Text="{$v}"; $ed.CaretPosition=$ed.Selection.End}
         }

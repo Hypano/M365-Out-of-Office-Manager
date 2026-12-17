@@ -78,6 +78,93 @@ $ui.Connect.Add_Click({Guard {
     }finally{$ui.Progress.IsIndeterminate=$false; $ui.Status.Text=''}
 }})
 $window.Add_Closing({if($script:busy){$_.Cancel=$true}})
+# Only render the limited markup produced by Convert-Reply. Never load a browser or external resources.
+function Add-PreviewNodes($target,$node){
+    foreach($child in $node.ChildNodes){
+        if($child -is [Xml.XmlCharacterData]){
+            $target.Inlines.Add([Windows.Documents.Run]::new($child.Value))
+            continue
+        }
+        switch($child.LocalName){
+            br {$target.Inlines.Add([Windows.Documents.LineBreak]::new()); continue}
+            default {
+                $part=[Windows.Documents.Span]::new()
+                switch($child.LocalName){
+                    strong {$part.FontWeight='Bold'}
+                    em {$part.FontStyle='Italic'}
+                    u {$part.TextDecorations=[Windows.TextDecorations]::Underline}
+                    a {
+                        $part.ToolTip=$child.GetAttribute('href')
+                        $part.TextDecorations=[Windows.TextDecorations]::Underline
+                    }
+                    span {
+                        if($child.GetAttribute('style') -match 'color:(#[0-9A-F]{6});font-size:(\d+)pt'){
+                            $part.Foreground=[Windows.Media.BrushConverter]::new().ConvertFromString($Matches[1])
+                            $part.FontSize=[double]$Matches[2]*4/3
+                        }
+                    }
+                }
+                Add-PreviewNodes $part $child
+                $target.Inlines.Add($part)
+            }
+        }
+    }
+}
+function Show-ReplyPreview($panel,$plan){
+    $list=[Windows.Controls.ComboBox]::new()
+    $list.Margin='0,0,0,10'
+    $list.Padding=7
+    $list.DisplayMemberPath='Email'
+    $list.ItemsSource=@($plan)
+    [Windows.Controls.DockPanel]::SetDock($list,'Top')
+    [void]$panel.Children.Add($list)
+    $reader=[Windows.Controls.RichTextBox]::new()
+    $reader.IsReadOnly=$true
+    $reader.VerticalScrollBarVisibility='Auto'
+    $reader.Padding=14
+    $reader.FontFamily='Calibri'
+    $reader.FontSize=16
+    $source=[Windows.Controls.CheckBox]::new()
+    $source.Content=L 'HTML anzeigen' 'Show HTML'
+    $source.Margin='0,0,0,8'
+    [Windows.Controls.DockPanel]::SetDock($source,'Top')
+    [void]$panel.Children.Add($source)
+    $reader.Tag=$source
+    $source.Tag=$list
+    $source.Add_Click({Update-ReplyPreview $this.Tag})
+    $list.Tag=$reader
+    [void]$panel.Children.Add($reader)
+    $list.Add_SelectionChanged({Update-ReplyPreview $this})
+    $list.SelectedIndex=0
+}
+function Update-ReplyPreview($selector){
+        $box=$selector.Tag
+        $c=$selector.SelectedItem.Next
+        $box.Document.Blocks.Clear()
+        foreach($n in 'External','Internal'){
+            $html=$c[$n+'Message']
+            if(!$html){continue}
+            $heading=[Windows.Documents.Paragraph]::new([Windows.Documents.Run]::new($ui[$n+'Tab'].Header))
+            $heading.FontWeight='Bold'
+            $heading.Foreground='SteelBlue'
+            $box.Document.Blocks.Add($heading)
+            if($box.Tag.IsChecked){
+                $code=[Windows.Documents.Paragraph]::new([Windows.Documents.Run]::new($html))
+                $code.FontFamily='Consolas'
+                $code.FontSize=13
+                $box.Document.Blocks.Add($code)
+                continue
+            }
+            $doc=[Xml.XmlDocument]::new()
+            $doc.PreserveWhitespace=$true
+            $doc.XmlResolver=$null
+            $doc.LoadXml($html)
+            $paragraph=[Windows.Documents.Paragraph]::new()
+            Add-PreviewNodes $paragraph $doc.DocumentElement.SelectSingleNode('body')
+            $box.Document.Blocks.Add($paragraph)
+        }
+        $box.ScrollToHome()
+}
 function Review($plan,$preview,$restore){
     $dialog=[Windows.Window]::new()
     $dialog.Owner=$window
@@ -94,6 +181,11 @@ function Review($plan,$preview,$restore){
     $ok.Add_Click({$dialog.DialogResult=$true})
     [Windows.Controls.DockPanel]::SetDock($ok,'Bottom')
     [void]$panel.Children.Add($ok)
+    if($preview -and $plan[0].Next.AutoReplyState -ne 'Disabled'){
+        Show-ReplyPreview $panel $plan
+        [void]$dialog.ShowDialog()
+        return
+    }
     $force=[Windows.Controls.CheckBox]::new()
     $force.Margin='0,10'
     $force.Content=L 'Geschützte Einträge überschreiben (sonst überspringen)' 'Overwrite protected entries (otherwise skipped)'
